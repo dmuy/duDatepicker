@@ -1,31 +1,16 @@
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar-header {
-  background-color: #F9A825;
+.dudp__wrapper[data-theme=yellow] {
+  --dudp-primary: #7c5800;
+  --dudp-on-primary: #fff;
+  --dudp-range: rgb(229, 222, 204);
+  --dudp-on-range: rgb(74, 53, 0);
+  --dudp-surface: rgb(236, 234, 230);
+  --dudp-outline-variant: rgb(194, 191, 184);
 }
-
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.current {
-  color: #FBC02D;
-}
-
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.in-range,
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.range-from,
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.range-to {
-  background-color: rgba(251, 192, 45, 0.2);
-}
-
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.selected:before,
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.range-from:before,
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.range-to:before {
-  background-color: #FBC02D;
-}
-
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.selected:hover:before,
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.range-from:hover:before,
-.dudp__wrapper[data-theme='yellow'] .dudp__calendar .dudp__cal-week .dudp__date.range-to:hover:before {
-  background-color: #F57F17;
-}
-
-.dudp__wrapper[data-theme='yellow'] .dudp__buttons .dudp__button,
-.dudp__wrapper[data-theme='yellow'] .dudp__months-view .dudp__month.selected,
-.dudp__wrapper[data-theme='yellow'] .dudp__years-view .dudp__year.selected {
-  color: #F57F17;
+.dudp__wrapper[data-theme=yellow].dudp--dark {
+  --dudp-primary: rgb(203, 188, 153);
+  --dudp-on-primary: rgb(56, 40, 0);
+  --dudp-range: rgb(71, 59, 28);
+  --dudp-on-range: rgb(235, 230, 217);
+  --dudp-surface: rgb(46, 44, 40);
+  --dudp-outline-variant: rgb(78, 75, 68);
 }

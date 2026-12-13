@@ -4,7 +4,6 @@
 <head>
 	<title>Date Picker Plugin</title>
 	<meta charset="utf-8">
-	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="stylesheet" type="text/css" href="../dist/duDatepicker.css">
 	<link rel="stylesheet" type="text/css" href="../dist/duDatepicker-theme.css">
@@ -12,25 +11,61 @@
 		html,
 		body {
 			min-height: 100%;
+			margin: 0;
 			background-color: #f5f5f5;
 		}
+
 		body {
 			font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+			color: #1d1b20;
 		}
-		.stats { margin-bottom: 12px; }
-		.stats a { text-decoration: none; }
-		.stats a + a { margin-left: 8px; }
-		#logger { margin-top: 24px; }
-		#logger span { display: block; }
+
+		.wrapper {
+			max-width: 760px;
+			padding: 8px 24px 48px;
+		}
+
+		.stats a {
+			text-decoration: none;
+		}
+
+		.stats a+a {
+			margin-left: 8px;
+		}
+
+		.toolbar {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 16px;
+			margin: 16px 0 8px;
+		}
+
+		.field {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			margin-bottom: 12px;
+			font-size: 13px;
+		}
+
+		.field input {
+			width: 280px;
+			padding: 8px;
+			font: inherit;
+			font-size: 15px;
+		}
+
+		.row {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 12px;
+		}
+
 		#logger textarea {
 			width: 400px;
 			max-width: 100%;
 			margin-top: 4px;
 			resize: none;
-		}
-		#dp-holder {
-			position: relative;
-			height: 300px;
 		}
 	</style>
 </head>
@@ -39,9 +74,6 @@
 	<div class="wrapper">
 		<h1>duDatepicker</h1>
 		<div class="stats">
-			<a href="https://www.npmjs.com/package/@dmuy/jquery-datepicker" rel="noreferrer" target="_blank">
-				<img alt="npm" src="https://img.shields.io/npm/dt/@dmuy/jquery-datepicker?style=flat-square">
-			</a>
 			<a href="https://www.npmjs.com/package/@dmuy/datepicker" rel="noreferrer" target="_blank">
 				<img alt="npm" src="https://img.shields.io/npm/dt/@dmuy/datepicker?style=flat-square">
 			</a>
@@ -49,64 +81,149 @@
 				<img src="https://img.shields.io/github/stars/dmuy/duDatepicker?style=social" alt="stars">
 			</a>
 		</div>
-		<h2>Date picker</h2>
-		<table id="mycalendar"></table>
-		<input type="text" id="datepicker1" data-maxdate="today" value="11/15/2021-11/18/2021">
-		<input type="text" id="datepicker2" value="20-Oct-2022">
-		<h3>Range</h3>
-		<input type="text" id="daterange">
-		<input type="text" id="range-from">
-		<input type="text" id="range-to">
-		<input type="text" id="datepicker3">
-		<h3>Multi select</h3>
-		<!-- <input type="text" id="multipicker" value="07/01/2021,06/01/2021"> -->
-		<input type="text" id="multipicker">
-		<div id="logger">
-			<span>Logger:</span>
-			<textarea id="loggerTxt" rows="10" disabled></textarea>
+
+		<div class="toolbar">
+			<label>Theme
+				<select id="theme">
+					<option value="blue">blue</option>
+					<option value="purple" selected>purple (Material 3 baseline)</option>
+					<option value="red">red</option>
+					<option value="green">green</option>
+					<option value="teal">teal</option>
+					<option value="indigo">indigo</option>
+					<option value="yellow">yellow (custom theme CSS)</option>
+				</select>
+			</label>
+			<label>Dark mode
+				<select id="dark-mode">
+					<option value="false">off</option>
+					<option value="true">on</option>
+					<option value="auto">auto (system setting)</option>
+				</select>
+			</label>
 		</div>
-		<div id="dp-holder">
-			duDatepicker root element
+
+		<h2>Date picker</h2>
+		<div class="field">
+			<label for="datepicker">Default, with Clear and Today buttons (swipe to change the month on touch devices)</label>
+			<input type="text" id="datepicker" class="themed">
+		</div>
+		<div class="field">
+			<label for="datepicker-auto">Auto-select, <code>data-maxdate="today"</code>, weekends disabled</label>
+			<input type="text" id="datepicker-auto" class="themed" data-maxdate="today">
+		</div>
+		<div class="field">
+			<label for="datepicker-locale">Custom locale, <code>mmm dd, yyyy</code>, <code>minDate: 'Jan 22, 2025'</code></label>
+			<input type="text" id="datepicker-locale" class="themed">
+		</div>
+		<div class="field">
+			<label for="datepicker-ru">Russian preset, year 2021 - 2030</label>
+			<input type="text" id="datepicker-ru" class="themed">
+		</div>
+		<div class="field">
+			<label for="datepicker-dark">Always dark (<code>data-theme="teal" data-dark-mode</code>)</label>
+			<input type="text" id="datepicker-dark" data-theme="teal" data-dark-mode>
+		</div>
+		<div class="field">
+			<label for="datepicker-inline">Inline (docked)</label>
+			<input type="text" id="datepicker-inline" class="themed">
+		</div>
+
+		<div class="field">
+			<label for="datepicker-be">Buddhist Era (<code>buddhistEra: true</code>)</label>
+			<input type="text" id="datepicker-be" class="themed">
+		</div>
+
+		<h3>Month and year pickers</h3>
+		<div class="field">
+			<label for="monthpicker">Month picker (<code>type: 'month'</code>)</label>
+			<input type="text" id="monthpicker" class="themed">
+		</div>
+		<div class="field">
+			<label for="yearpicker">Year picker (<code>type: 'year'</code>), auto-select</label>
+			<input type="text" id="yearpicker" class="themed">
+		</div>
+
+		<h3>Range</h3>
+		<div class="field">
+			<label for="daterange">Range with custom display format</label>
+			<input type="text" id="daterange" class="themed">
+		</div>
+		<div class="field">
+			<label>Range with two inputs (<code>fromTarget</code>, <code>toTarget</code>), <code>outFormat: 'yyyy-mm-dd'</code></label>
+			<input type="text" id="daterange2" class="themed">
+			<div class="row">
+				<input type="text" id="range-from" placeholder="From">
+				<input type="text" id="range-to" placeholder="To">
+			</div>
+		</div>
+
+		<div class="field">
+			<label for="daterange-limit">Range of at most 7 days (<code>maxRange: 7</code>)</label>
+			<input type="text" id="daterange-limit" class="themed">
+		</div>
+
+		<div class="field">
+			<label for="daterange-nearest">Clicks move the nearest end (<code>rangeReselect: 'nearest'</code>)</label>
+			<input type="text" id="daterange-nearest" class="themed">
+		</div>
+
+		<h3>Multiple dates</h3>
+		<div class="field">
+			<label for="multipicker">Multiple dates</label>
+			<input type="text" id="multipicker" class="themed">
+		</div>
+
+		<div id="logger">
+			<span>Logger:</span><br>
+			<textarea id="loggerTxt" rows="6" disabled></textarea>
 		</div>
 	</div>
 	<script type="text/javascript" src="../dist/duDatepicker.js"></script>
 	<script type="text/javascript">
-		function log (message) {
+		function log(message) {
 			document.querySelector('#loggerTxt').value = message
 		}
 
-		document.addEventListener("DOMContentLoaded", function() {
-			duDatepicker.defaults({ auto: true, theme: 'dark', format: 'mmmm d, yyyy' });
-			document.querySelector('#datepicker1').addEventListener('datechanged', function(e) {
-				console.log('New date', e.data, this.value)
+		function onDateChanged(data) {
+			console.log('dateChanged', data)
+			log(JSON.stringify(data, null, 2))
+		}
+
+		document.addEventListener('DOMContentLoaded', function () {
+			duDatepicker.defaults({ theme: 'purple', events: { dateChanged: onDateChanged } })
+
+			duDatepicker('#datepicker', { clearBtn: true, todayBtn: true, format: 'mmmm d, yyyy' })
+
+			duDatepicker('#datepicker-be', { buddhistEra: true, format: 'd mmmm yyyy', todayBtn: true })
+
+			duDatepicker('#monthpicker', { type: 'month', todayBtn: true })
+
+			duDatepicker('#yearpicker', { type: 'year', auto: true, cancelBtn: false })
+
+			duDatepicker('#datepicker-auto', { auto: true, cancelBtn: false, disabledDays: ['Sat', 'Sun'] })
+
+			duDatepicker('#datepicker-locale', {
+				format: 'mmm dd, yyyy',
+				i18n: new duDatepicker.i18n.Locale(
+					['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+					null,
+					['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+					null, null, 1),
+				minDate: 'Jan 22, 2025'
 			})
 
-			var months = 'gennaio_febbraio_marzo_aprile_maggio_giugno_luglio_agosto_settembre_ottobre_novembre_dicembre'.split('_'),
-				days = 'domenica_lunedì_martedì_mercoledì_giovedì_venerdì_sabato'.split('_');
+			duDatepicker('#datepicker-ru', { i18n: 'ru', format: 'dd.mm.yyyy', minYear: 2021, maxYear: 2030, clearBtn: true })
 
-			duDatepicker('#datepicker1', {
-				range: true, clearBtn: true,
-				format: 'mm/dd/yyyy',
-				// value: '11/15/2022-11/18/2022',
-				// i18n: {
-				// 	months: months,
-				// 	shortMonths: months.map(function(m) { return m.substr(0, 3) }),
-				// 	days: days,
-				// 	shortDays: days.map(function(d) { return d.substr(0, 3) }),
-				// 	shorterDays: days.map(function(d) { return d.substr(0, 2) }),
-				// 	firstDay: 1
-				// },
-				// i18n: new duDatepicker.i18n.Locale(months, null, days, null, null, 1),
-				// firstDay: 7,
-				// disabledDays: ['Sat', 'Sun'],
-				// disabledDates: ['11/10/2021', '11/20/2021'],
+			duDatepicker('#datepicker-dark')
+
+			duDatepicker('#datepicker-inline', { inline: true, auto: true, cancelBtn: false })
+
+			duDatepicker('#daterange', {
+				range: true, clearBtn: true, format: 'mm/dd/yyyy',
 				events: {
-					dateChanged: function (data) {
-						log('From: ' + data.dateFrom + '\nTo: ' + data.dateTo)
-					},
 					onRangeFormat: function (from, to) {
-						console.log('onRangeFormat', from, to)
-						var fromFormat = 'mmmm d, yyyy', toFormat = 'mmmm d, yyyy';
+						var fromFormat = 'mmmm d, yyyy', toFormat = 'mmmm d, yyyy'
 
 						if (from.getMonth() === to.getMonth() && from.getFullYear() === to.getFullYear()) {
 							fromFormat = 'mmmm d'
@@ -116,88 +233,36 @@
 							toFormat = 'mmmm d, yyyy'
 						}
 
-						return from.getTime() === to.getTime() ?
-							this.formatDate(from, 'mmmm d, yyyy') :
-							[this.formatDate(from, fromFormat), this.formatDate(to, toFormat)].join('-');
+						return from.getTime() === to.getTime()
+							? this.formatDate(from, 'mmmm d, yyyy')
+							: [this.formatDate(from, fromFormat), this.formatDate(to, toFormat)].join(' – ')
 					}
 				}
 			})
-			// duDatepicker('#datepicker1', 'setTheme', 'blue')
-			// duDatepicker('#datepicker1', 'setDisabled', ['11/10/2021', '11/20/2021'])
-			duDatepicker('#datepicker1', 'set', {
-				// setValue: '11/15/2021-11/18/2021',
-				setTheme: 'blue',
-				setDisabled: ['11/10/2021', '11/20/2021'],
-				setDisabledDays: ['domenica'],
-				setMinYear: 1990,
-				setI18n: new duDatepicker.i18n.Locale(months, null, days, null, null, 1)
+
+			duDatepicker('#daterange2', {
+				range: true, outFormat: 'yyyy-mm-dd', fromTarget: '#range-from', toTarget: '#range-to', clearBtn: true
 			})
 
-			duDatepicker('#datepicker2', {
-				format: 'dd-mmm-yyyy', //range: true,
-				// i18n: 'ru',
-				// firstDay: 2,
-				events: {
-					dateChanged: function (data) {
-						console.log(data)
-						log('Date: ' + data.date)
-					}
-				},
-				root: '#dp-holder'
+			duDatepicker('#daterange-limit', { range: true, maxRange: 7, todayBtn: true })
+
+			duDatepicker('#daterange-nearest', { range: true, rangeReselect: 'nearest' })
+
+			duDatepicker('#multipicker', { multiple: true, format: 'mm/dd/yyyy' })
+
+			document.querySelector('#datepicker-inline').addEventListener('datechanged', function (e) {
+				console.log('datechanged event', e.detail, this.value)
 			})
 
-			duDatepicker('#datepicker3', {
-				format: 'mmm d, yyyy', //range: true,
-				i18n: 'ru',
-				firstDay: 2,
-				events: {
-					dateChanged: function (data) {
-						console.log(data)
-						log('Date: ' + data.date)
-					}
-				},
-				root: '#dp-holder'
-			})
+			// theme and dark mode switchers
+			var themed = document.querySelectorAll('.themed')
 
-			duDatepicker('#datepicker2', 'set', {
-				// setI18n: 'ru',
-				setPriorYears: 10,
-				setLaterYears: 5,
-				setMinYear: 2021,
-				setMaxYear: 2025
+			document.querySelector('#theme').addEventListener('change', function () {
+				duDatepicker(themed, 'setTheme', this.value)
 			})
-
-			duDatepicker('#daterange', {
-				range: true, outFormat: 'yyyy-mm-dd', fromTarget: '#range-from', toTarget: '#range-to',
-				clearBtn: true, theme: 'yellow', maxDate: 'today',
-				disabledDates: ['April 12, 2022-April 13, 2022'],
-				// disabledDays: ['Wed','Fri'],
-				// i18n: 'fa',
-				// firstDay: 7,
-				// inline: true,
-				events: {
-					ready: function () {
-						console.log('#daterange', this)
-					},
-					dateChanged: function (data) {
-						console.log('new date', data)
-						log('From: ' + data.dateFrom + '\nTo: ' + data.dateTo)
-					}
-				}
+			document.querySelector('#dark-mode').addEventListener('change', function () {
+				duDatepicker(themed, 'setDarkMode', this.value === 'auto' ? 'auto' : this.value === 'true')
 			})
-			// duDatepicker('#daterange', 'setValue', 'August 2, 2020-August 5, 2020')
-			tmp_values = ['06/01/2021','07/01/2021']
-			duDatepicker('#multipicker', {
-				theme: 'blue', multiple: true, format: 'mm/dd/yyyy',
-				// value: ['06/01/2021','07/01/2021'],
-				events: {
-					dateChanged: function(data) {
-						console.log('multipicker.dateChanged', data)
-					}
-				}
-			})
-			duDatepicker('#multipicker', 'setValue', tmp_values)
-			// duDatepicker('#multipicker', 'show')
 		})
 	</script>
 </body>
