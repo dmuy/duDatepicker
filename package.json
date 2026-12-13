@@ -1,13 +1,15 @@
 {
     "name": "@dmuy/datepicker",
-    "version": "2.0.5",
-    "description": "Date picker plugin for input fields.",
+    "version": "3.0.0",
+    "description": "Material design inspired date picker plugin for input fields.",
     "keywords": [
         "date-picker",
         "material-design",
         "date-range-picker",
         "material-datepicker",
-        "material-date-picker"
+        "material-date-picker",
+        "typescript",
+        "vue"
     ],
     "license": "MIT",
     "author": {
@@ -16,37 +18,96 @@
     },
     "repository": "git://github.com/dmuy/duDatepicker.git",
     "homepage": "https://dmuy.github.io/duDatepicker/",
+    "bugs": "https://github.com/dmuy/duDatepicker/issues",
     "main": "dist/duDatepicker.js",
+    "module": "dist/duDatepicker.mjs",
+    "unpkg": "dist/duDatepicker.min.js",
+    "jsdelivr": "dist/duDatepicker.min.js",
+    "types": "dist/types/duDatepicker.d.ts",
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/types/duDatepicker.d.ts",
+                "default": "./dist/duDatepicker.mjs"
+            },
+            "require": {
+                "types": "./dist/duDatepicker.d.cts",
+                "default": "./dist/duDatepicker.js"
+            }
+        },
+        "./vue-datepicker": {
+            "types": "./dist/types/vue-datepicker.d.ts",
+            "import": "./vue-datepicker.js"
+        },
+        "./vue-datepicker.js": {
+            "types": "./dist/types/vue-datepicker.d.ts",
+            "import": "./vue-datepicker.js"
+        },
+        "./vue3-datepicker": {
+            "types": "./dist/types/vue3-datepicker.d.ts",
+            "import": "./vue3-datepicker.js"
+        },
+        "./vue3-datepicker.js": {
+            "types": "./dist/types/vue3-datepicker.d.ts",
+            "import": "./vue3-datepicker.js"
+        },
+        "./dist/*": "./dist/*",
+        "./package.json": "./package.json"
+    },
+    "sideEffects": [
+        "*.css",
+        "./vue-datepicker.js",
+        "./vue3-datepicker.js"
+    ],
     "files": [
         "dist",
         "vue-datepicker.js",
-        "vue3-datepicker.js"
+        "vue-datepicker.d.ts",
+        "vue3-datepicker.js",
+        "vue3-datepicker.d.ts"
     ],
     "scripts": {
-        "build": "npm run compile && npm run minify",
-        "build-theme": "npm run compile-css && npm run minify-theme-css",
-        "compile": "rollup --config rollup.config.mjs && npm run compile-css",
-        "compile-css": "node-sass -x --output-style=expanded src/duDatepicker.scss -o=dist && postcss --no-map -u autoprefixer -r dist/duDatepicker.css",
-        "compile-theme-css": "node-sass -x --output-style=expanded src/themes/_format.scss dist/duDatepicker-theme.css && postcss --no-map -u autoprefixer -r dist/duDatepicker-theme.css",
-        "minify": "uglifyjs dist/duDatepicker.js -c -m -o dist/duDatepicker.min.js && npm run minify-css",
+        "build": "npm run clean && npm run build:js && npm run build:types && npm run build:css",
+        "clean": "node -e \"for (const f of require('fs').readdirSync('dist')) if (/\\.m?js$/.test(f) || f === 'types' || f === 'chunks') require('fs').rmSync('dist/' + f, { recursive: true })\"",
+        "build:js": "rollup --config rollup.config.mjs",
+        "build:types": "tsc -p tsconfig.build.json && node scripts/finalize-types.mjs",
+        "build:css": "npm run compile-css && npm run minify-css",
+        "build-theme": "npm run compile-theme-css && npm run minify-theme-css",
+        "compile-css": "sass --no-source-map --style=expanded src/duDatepicker.scss dist/duDatepicker.css && postcss --no-map -u autoprefixer -r dist/duDatepicker.css",
+        "compile-theme-css": "sass --no-source-map --style=expanded src/themes/_format.scss dist/duDatepicker-theme.css && postcss --no-map -u autoprefixer -r dist/duDatepicker-theme.css",
         "minify-css": "postcss dist/duDatepicker.css --no-map -o dist/duDatepicker.min.css --config postcss.config.js",
-        "minify-theme-css": "postcss dist/duDatepicker-theme.css --no-map -o dist/duDatepicker-theme.min.css --config postcss.config.js"
+        "minify-theme-css": "postcss dist/duDatepicker-theme.css --no-map -o dist/duDatepicker-theme.min.css --config postcss.config.js",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    },
+    "browserslist": [
+        "> 0.5%",
+        "last 2 versions",
+        "Firefox ESR",
+        "not dead"
+    ],
+    "peerDependencies": {
+        "vue": "^2.6.0 || ^3.0.0"
+    },
+    "peerDependenciesMeta": {
+        "vue": {
+            "optional": true
+        }
     },
     "devDependencies": {
-        "@babel/core": "^7.21.4",
-        "@babel/plugin-proposal-class-properties": "^7.18.6",
-        "@babel/preset-env": "^7.21.4",
-        "@rollup/plugin-babel": "^6.0.3",
-        "@rollup/plugin-commonjs": "^24.1.0",
-        "@rollup/plugin-node-resolve": "^15.0.2",
-        "autoprefixer": "^10.4.14",
-        "core-js": "^3.30.1",
-        "cssnano": "^6.0.0",
-        "node-sass": "^8.0.0",
-        "postcss": "^8.4.21",
-        "postcss-cli": "^10.1.0",
-        "rollup": "^3.20.2",
-        "uglify-js": "^3.17.4"
-    },
-    "dependencies": {}
+        "@rollup/plugin-terser": "^1.1.0",
+        "autoprefixer": "^10.7.1",
+        "cssnano": "^10.1.1",
+        "esbuild": "^0.28.2",
+        "jsdom": "^31.1.0",
+        "postcss": "^8.5.34",
+        "postcss-cli": "^12.0.0",
+        "rollup": "^4.70.2",
+        "rollup-plugin-esbuild": "^6.2.1",
+        "sass": "^1.109.0",
+        "typescript": "^7.0.2",
+        "vitest": "^5.1.2",
+        "vue": "^3.5.47"
+    }
 }

@@ -1,0 +1,51 @@
+@use 'sass:color';
+@use 'sass:math';
+
+/// Mixes two colors, rounded to whole channels for tidy output
+@function mix($a, $b, $weight) {
+    $c: color.mix($a, $b, $weight);
+
+    @return rgb(
+        math.round(color.channel($c, 'red', $space: rgb)),
+        math.round(color.channel($c, 'green', $space: rgb)),
+        math.round(color.channel($c, 'blue', $space: rgb))
+    );
+}
+
+/// Material 3 color tokens of the date picker, derived from a primary color.
+/// Every token is a CSS custom property, so any of them can also be overridden by hand.
+/// @param {Color} $primary Primary color (selected date, today, buttons)
+@mixin palette($primary) {
+    --dudp-primary: #{$primary};
+    --dudp-on-primary: #fff;
+    // band between the ends of a range
+    --dudp-range: #{mix($primary, #fff, 20%)};
+    --dudp-on-range: #{mix($primary, #000, 60%)};
+    --dudp-surface: #{mix($primary, #f2f2f2, 5%)};
+    --dudp-outline-variant: #{mix($primary, #c8c8c8, 8%)};
+}
+
+/// Dark mode tokens derived from a primary color: light accents on dark surfaces.
+/// The text colors that don't depend on the primary come from the base `.dudp--dark` rule.
+/// @param {Color} $primary Primary color, as given to `palette`
+@mixin dark-palette($primary) {
+    --dudp-primary: #{mix($primary, #fff, 40%)};
+    --dudp-on-primary: #{mix($primary, #000, 45%)};
+    --dudp-range: #{mix($primary, #2b2b2b, 35%)};
+    --dudp-on-range: #{mix($primary, #fff, 15%)};
+    --dudp-surface: #{mix($primary, #2a2a2a, 5%)};
+    --dudp-outline-variant: #{mix($primary, #4a4a4a, 8%)};
+}
+
+/// Emits a date picker theme, with its dark variant (`darkMode` option)
+/// @param {String} $name Theme name, as given to the `theme` option or `data-theme`
+/// @param {Color} $primary Primary color
+/// @content Overrides of the light tokens; override dark ones in a `[data-theme='name'].dudp--dark` rule
+@mixin theme($name, $primary) {
+    .dudp__wrapper[data-theme='#{$name}'] {
+        @include palette($primary);
+        @content;
+
+        &.dudp--dark { @include dark-palette($primary); }
+    }
+}
