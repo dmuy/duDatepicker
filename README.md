@@ -166,4 +166,4 @@ npm run build-theme  # custom theme from src/themes/_format.scss
 <img width="322" alt="Date range mode" src="https://github.com/user-attachments/assets/1c1b4b3f-79e0-4a4e-8e4b-d655004fa359" />
 <img width="322" alt="Dark mode" src="https://github.com/user-attachments/assets/6fc16508-b414-458c-9df6-9e362644a3b1" />
 <img width="322" alt="Inline date picker" src="https://github.com/user-attachments/assets/70c1e504-1923-41b4-a70f-f79f65aadf0b" />
-<img width="322" alt="Dar mode (inline)" src="https://github.com/user-attachments/assets/79a3f436-4d05-43e1-ac4b-e6840923a137" />
+<img width="322" alt="Dark mode (inline)" src="https://github.com/user-attachments/assets/79a3f436-4d05-43e1-ac4b-e6840923a137" />
