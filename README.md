@@ -56,6 +56,41 @@ duDatepicker('#daterange', 'setValue', [new Date(2026, 7, 1), new Date(2026, 7, 
 
 `setValue` accepts a `Date` as well as a string in `format`; in range mode a `[from, to]` pair, and in multiple mode an array. `minDate` and `maxDate` also accept a `Date`.
 
+## Month and year pickers
+`type: 'month'` selects a month and `type: 'year'` a year. The value is the first of the month, or January 1 of the year. `format` defaults to `mmmm yyyy` and `yyyy`, and `selectedFormat` to `mmm yyyy` and `yyyy`, unless you set them. A month picker's previous/next arrows change the year, and its month and year button opens the years view. Both pickers work with `multiple`, but not with `range`. `minDate`/`maxDate` limit whole months and years: a month can be picked if any of its days is within the limits. `disabledDates` and `disabledDays` only apply to the date picker.
+
+```js
+duDatepicker('#month', { type: 'month' })                 // "August 2026"
+duDatepicker('#year', { type: 'year', auto: true })       // "2026"
+```
+
+## Range selection
+`rangeReselect` sets what a click does once a range has both ends:
+
+* `'restart'` (default): the click starts a new range from that date, and the next click sets its end.
+* `'nearest'`: the click moves the nearer end of the range to that date. A date before the range moves the start, and a date after it moves the end.
+
+While a range is still missing its end, both modes work the same way: a date after the start sets the end, and a date before it moves the start.
+
+`maxRange` sets the maximum number of days a range can span, counting both ends. Once the start is picked, dates too far from it are disabled. With `'nearest'`, a click that would make the range too long starts a new range from that date. `setMaxRange(days)` changes the limit. The limit applies to picking in the UI. `setValue` doesn't check it.
+
+```js
+duDatepicker('#stay', { range: true, rangeReselect: 'nearest' })
+duDatepicker('#week', { range: true, maxRange: 7 })
+```
+
+## Buddhist Era
+`buddhistEra: true` shows years in the Buddhist Era (Gregorian + 543): in the input value, the header, the calendar and the years view. Date strings, such as values, `minDate`, `maxDate` and `disabledDates`, are read in the Buddhist Era too. `Date` objects, `minYear`/`maxYear` and the `dateChanged` `Date` values stay Gregorian.
+
+```js
+duDatepicker('#date', { buddhistEra: true, format: 'dd/mm/yyyy' })   // "17/08/2569"
+```
+
+## Today button and swipe
+`todayBtn: true` adds a button beside the arrows that moves the view to today. It doesn't select today. On touch devices, swipe the calendar left or right to change the month (the year, in a month picker). The calendar follows your finger and snaps back if the swipe is too short.
+
+The Today button label and the month and year picker headlines come from the new `btnToday`, `headlineMonth` and `headlineYear` locale texts. The built-in locales show them in English ("Today", "Select month", "Select year") until they are translated.
+
 ## Theming
 The picker follows the Material 3 date picker. Built-in themes: `blue` (default), `red`, `green`, `teal`, `purple` (the Material 3 baseline palette) and `indigo`.
 

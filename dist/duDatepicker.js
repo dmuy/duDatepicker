@@ -31,7 +31,10 @@
       btnOk: "OK",
       btnCancel: "Cancel",
       btnClear: "Clear",
+      btnToday: "Today",
       headline: "Select date",
+      headlineMonth: "Select month",
+      headlineYear: "Select year",
       startDate: "Start date",
       endDate: "End date"
     });
@@ -253,9 +256,15 @@
     const DEFAULT_CLASS = ".duDatepicker-input";
     const ANIM_DURATION = 250;
     const HIDE_DURATION = 200;
+    const BUDDHIST_ERA_OFFSET = 543;
+    const TYPE_FORMATS = {
+      month: { format: "mmmm yyyy", selectedFormat: "mmm yyyy" },
+      year: { format: "yyyy", selectedFormat: "yyyy" }
+    };
     const WEEKS = 6;
     const DEFAULTS = Object.freeze({
       value: null,
+      type: "date",
       format: "mm/dd/yyyy",
       outFormat: null,
       selectedFormat: "D, mmm d",
@@ -265,6 +274,8 @@
       inline: false,
       clearBtn: false,
       cancelBtn: true,
+      todayBtn: false,
+      buddhistEra: false,
       overlayClose: true,
       minDate: null,
       maxDate: null,
@@ -276,6 +287,8 @@
       disabledDays: [],
       range: false,
       rangeDelim: "-",
+      rangeReselect: "restart",
+      maxRange: null,
       fromTarget: null,
       toTarget: null,
       multiple: false,
@@ -293,6 +306,7 @@
     const ICONS = {
       prev: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>',
       next: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
+      today: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>',
       dropdown: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="m7 10 5 5 5-5z"/></svg>'
     };
 
@@ -385,8 +399,11 @@
       const first = new Date(date.getFullYear(), date.getMonth() + months, 1);
       return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), daysInMonth(first.getFullYear(), first.getMonth())));
     }
-    function formatDate(date, format, locale) {
-      const day = date.getDate(), month = date.getMonth(), year = date.getFullYear();
+    function daysBetween(from, to) {
+      return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 864e5);
+    }
+    function formatDate(date, format, locale, yearOffset = 0) {
+      const day = date.getDate(), month = date.getMonth(), year = date.getFullYear() + yearOffset;
       return format.replace(TOKENS, (token, literal) => {
         if (literal !== void 0) return literal;
         switch (token) {
@@ -413,7 +430,7 @@
         }
       });
     }
-    function parseDate(value, format, locale) {
+    function parseDate(value, format, locale, yearOffset = 0) {
       const parts = [];
       let pattern = "", last = 0;
       format.replace(TOKENS, (token, literal, offset) => {
@@ -426,15 +443,16 @@
       pattern += escapeRegExp(format.substring(last));
       const match = new RegExp(`^\\s*${pattern}\\s*$`, "i").exec(value);
       if (!match) return null;
-      let year = NaN, month = NaN, day = NaN;
+      const has = (...tokens) => parts.some((token) => tokens.indexOf(token) >= 0);
+      let year = NaN, month = has("mmmm", "mmm", "mm", "m") ? NaN : 1, day = has("dd", "d") ? NaN : 1;
       parts.forEach((token, i) => {
         const text = match[i + 1];
         switch (token) {
           case "yyyy":
-            year = Number(text);
+            year = Number(text) - yearOffset;
             break;
           case "yy":
-            year = expandYear(Number(text));
+            year = expandYear(Number(text), yearOffset) - yearOffset;
             break;
           case "mmmm":
             month = indexOfName(locale.months, text) + 1;
@@ -469,8 +487,9 @@
     function pad(value) {
       return value < 10 ? `0${value}` : String(value);
     }
-    function expandYear(year) {
-      return year + (year > 68 ? 1900 : 2e3);
+    function expandYear(year, yearOffset) {
+      const first = 1969 + yearOffset;
+      return first + (year - first % 100 + 100) % 100;
     }
     function tokenPattern(token, locale) {
       switch (token) {
@@ -519,6 +538,8 @@
       return a;
     };
     const LIMIT_FORMAT = "mm/dd/yyyy";
+    const SWIPE_SLOP = 10;
+    const SWIPE_VELOCITY = 0.4;
     function dateOf(el) {
       return new Date(Number(el.dataset.year), Number(el.dataset.month), Number(el.dataset.date));
     }
@@ -573,6 +594,7 @@
             nav: createElem("div", { class: "dudp__nav" }),
             btnView: createButton("dudp__btn-view"),
             viewLabel: createElem("span", { class: "dudp__view-label", "aria-live": "polite" }),
+            btnToday: createButton("dudp__btn-today"),
             btnPrev: createButton("dudp__btn-cal-prev"),
             btnNext: createButton("dudp__btn-cal-next"),
             views: createElem("div", { class: "dudp__views" }),
@@ -613,6 +635,8 @@
         };
         if (config.multiple && config.format.indexOf(",") >= 0)
           throw new Error("For multiple dates mode, comma (,) should not be used in the format configuration.");
+        if (config.range && config.type !== "date")
+          throw new Error(`Range mode is not available with type "${config.type}".`);
         this.input = el;
         this.config = config;
         this.dict = __spreadValues$1(__spreadValues$1({}, DICT_DEFAULTS), config.i18n.dict);
@@ -639,6 +663,7 @@
         });
         this.resetSelection();
         this.render();
+        if (config.type !== "date") this.switchView(this.baseView(), false);
         this.emit("ready");
       }
       /**
@@ -658,7 +683,7 @@
        * @param format Date format; defaults to the `format` configuration
        */
       formatDate(date, format = this.config.format) {
-        return formatDate(date, format, this.config.i18n);
+        return formatDate(date, format, this.config.i18n, this.yearOffset());
       }
       /**
        * Parses a date string
@@ -667,7 +692,7 @@
        * @returns The date, or `null` if the string isn't a valid date in the format
        */
       parseDate(value, format = this.config.format) {
-        return parseDate(value, format, this.config.i18n);
+        return parseDate(value, format, this.config.i18n, this.yearOffset());
       }
       /**
        * Formats a date range for display; uses the `onRangeFormat` callback if set
@@ -760,6 +785,14 @@
         this.refresh();
       }
       /**
+       * Sets the maximum number of days a range can span (range mode)
+       * @param days Number of days, both ends included, or `null` for no limit
+       */
+      setMaxRange(days) {
+        this.config.maxRange = days;
+        this.refresh();
+      }
+      /**
        * Sets the locale; the input value is formatted again with it
        * @param i18n Preset name (i.e. `'ru'`) or locale data
        */
@@ -827,10 +860,15 @@
         const caret = createElem("span", { class: "dudp__view-caret" });
         caret.innerHTML = ICONS.dropdown;
         holder.btnView.append(holder.viewLabel, caret);
+        holder.btnToday.innerHTML = ICONS.today;
         holder.btnPrev.innerHTML = ICONS.prev;
         holder.btnNext.innerHTML = ICONS.next;
-        holder.nav.append(holder.btnView, holder.btnPrev, holder.btnNext);
+        holder.nav.append(holder.btnView);
+        if (config.todayBtn) holder.nav.appendChild(holder.btnToday);
+        holder.nav.append(holder.btnPrev, holder.btnNext);
+        holder.btnView.disabled = config.type === "year";
         holder.views.append(holder.calendarViews, holder.monthsView, holder.yearsView);
+        toggleClass(holder.views, "dudp__views--periods", config.type !== "date");
         if (config.clearBtn) buttons.wrapper.appendChild(buttons.btnClear);
         if (config.cancelBtn) buttons.wrapper.appendChild(buttons.btnCancel);
         if (!config.auto || !single) buttons.wrapper.appendChild(buttons.btnOk);
@@ -853,7 +891,11 @@
             if (e.target === picker.container) this.hide();
           });
         }
-        holder.btnView.addEventListener("click", () => this.switchView(this.viewMode === "calendar" ? "years" : "calendar"));
+        holder.btnView.addEventListener("click", () => {
+          const base = this.baseView();
+          this.switchView(this.viewMode === base ? "years" : base);
+        });
+        holder.btnToday.addEventListener("click", () => this.navigateTo(this.defaultDate()));
         holder.btnPrev.addEventListener("click", () => this.move("prev"));
         holder.btnNext.addEventListener("click", () => this.move("next"));
         holder.calendarViews.addEventListener("click", (e) => {
@@ -870,7 +912,9 @@
         holder.monthsView.addEventListener("click", (e) => {
           const el = e.target.closest("button.dudp__month");
           if (!el || el.disabled) return;
-          this.viewMonth = Number(el.dataset.month);
+          const month = Number(el.dataset.month);
+          if (config.type === "month") return this.select(new Date(this.viewYear, month, 1));
+          this.viewMonth = month;
           this.focusDate = null;
           this.renderCalendars();
           this.switchView("calendar");
@@ -878,7 +922,9 @@
         holder.yearsView.addEventListener("click", (e) => {
           const el = e.target.closest("button.dudp__year");
           if (!el) return;
-          this.viewYear = Number(el.dataset.year);
+          const year = Number(el.dataset.year);
+          if (config.type === "year") return this.select(new Date(year, 0, 1));
+          this.viewYear = year;
           this.clampView();
           this.switchView("months");
         });
@@ -894,9 +940,10 @@
        * Sets the texts of the current locale on the elements
        */
       applyTexts() {
-        const { header, calendarHolder: { buttons } } = this.datepicker;
-        header.headline.textContent = this.dict.headline;
-        this.datepicker.wrapper.setAttribute("aria-label", this.dict.headline);
+        const { header, calendarHolder: { buttons, btnToday } } = this.datepicker, type = this.config.type, headline = type === "month" ? this.dict.headlineMonth : type === "year" ? this.dict.headlineYear : this.dict.headline;
+        header.headline.textContent = headline;
+        this.datepicker.wrapper.setAttribute("aria-label", headline);
+        setAttributes(btnToday, { "aria-label": this.dict.btnToday, title: this.dict.btnToday });
         buttons.btnOk.textContent = this.dict.btnOk;
         buttons.btnCancel.textContent = this.dict.btnCancel;
         buttons.btnClear.textContent = this.dict.btnClear;
@@ -932,7 +979,7 @@
         this.updateConstraints();
         this.applyTheme();
         this.resetSelection();
-        this.switchView("calendar", false);
+        this.switchView(this.baseView(), false);
         this.render();
         document.body.setAttribute("datepicker-display", "on");
         picker.container.classList.remove("dp__closing");
@@ -959,7 +1006,7 @@
         if (restoreFocus) this.opener.focus();
         clearTimeout(this.hideTimer);
         this.hideTimer = setTimeout(() => {
-          this.switchView("calendar", false);
+          this.switchView(this.baseView(), false);
           container.classList.remove("dp__closing", "dp__open");
           this.emit("hidden");
         }, HIDE_DURATION);
@@ -982,8 +1029,9 @@
       commit() {
         if (this.isInputDisabled()) return this.close(true);
         if (this.config.range) {
-          if (!this.rangeFrom || !this.rangeTo || this.rangeHasDisabled(this.rangeFrom, this.rangeTo)) return;
-          this.setValue([this.rangeFrom, this.rangeTo]);
+          const { rangeFrom: from, rangeTo: to } = this;
+          if (!from || !to || this.rangeHasDisabled(from, to) || this.exceedsMaxRange(from, to)) return;
+          this.setValue([from, to]);
         } else if (this.config.multiple) {
           this.setValue(this.selectedDates);
         } else {
@@ -1033,7 +1081,8 @@
        * Sets the committed date and the input value (default mode)
        * @param date Date, or `null` to clear
        */
-      applySingle(date) {
+      applySingle(value) {
+        const date = value && this.normalize(value);
         if (date) this.assertSelectable([date]);
         const formatted = date ? this.formatDate(date) : "";
         this.date = date;
@@ -1067,7 +1116,7 @@
        * @param dates Dates; empty to clear
        */
       applyMultiple(dates) {
-        const sorted = sortDates(dates), outFormat = this.outFormat();
+        const sorted = sortDates(dates.map((d) => this.normalize(d))), outFormat = this.outFormat();
         this.assertSelectable(sorted);
         const value = sorted.map((d) => this.formatDate(d)).join(",");
         this.dates = sorted;
@@ -1132,7 +1181,7 @@
         if (value === "today") return today();
         const date = this.toDate(value);
         if (date || typeof value !== "string") return date;
-        const fallback = parseDate(value, LIMIT_FORMAT, this.config.i18n) || new Date(value);
+        const fallback = this.parseDate(value, LIMIT_FORMAT) || new Date(value);
         return isValidDate(fallback) ? startOfDay(fallback) : null;
       }
       /**
@@ -1183,19 +1232,44 @@
         }
       }
       /**
-       * `true` if the date is outside the selectable dates (`minDate`, `maxDate`, `minYear`, `maxYear`)
+       * `true` if the date is outside the selectable dates (`minDate`, `maxDate`, `minYear`, `maxYear`).
+       * A month or year picker compares the whole month or year: it is beyond the limits only if none of its days is within them
        * @param date Date
        */
       isBeyondLimits(date) {
-        const { min, max } = this.limits;
-        return min !== null && date < min || max !== null && date > max;
+        const { min, max } = this.limits, type = this.config.type, first = type === "date" ? date : this.normalize(date), last = type === "month" ? new Date(first.getFullYear(), first.getMonth() + 1, 0) : type === "year" ? new Date(first.getFullYear(), 11, 31) : date;
+        return min !== null && last < min || max !== null && first > max;
       }
       /**
-       * `true` if the date can't be selected
+       * `true` if the date can't be selected. Disabled dates and days only apply to the date picker
        * @param date Date
        */
       isDisabled(date) {
+        if (this.config.type !== "date") return this.isBeyondLimits(date);
         return this.isBeyondLimits(date) || !!this.disabledWeekdays[date.getDay()] || this.disabledRanges.some(([from, to]) => date >= from && date <= to);
+      }
+      /**
+       * `true` if the range spans more days than `maxRange`
+       * @param from Start date
+       * @param to End date
+       */
+      exceedsMaxRange(from, to) {
+        const max = this.config.maxRange;
+        return typeof max === "number" && max > 0 && Math.abs(daysBetween(from, to)) >= max;
+      }
+      /**
+       * `true` if the date is too far from the start of the range to be its end (`maxRange`), while the end is being chosen
+       * @param date Date
+       */
+      isOutOfRange(date) {
+        return this.config.range && !!this.rangeFrom && !this.rangeTo && this.exceedsMaxRange(this.rangeFrom, date);
+      }
+      /**
+       * `true` if the date can't be clicked: disabled, or too far from the start of the range
+       * @param date Date
+       */
+      isUnavailable(date) {
+        return this.isDisabled(date) || this.isOutOfRange(date);
       }
       /**
        * `true` if a date between the given dates (inclusive) is disabled
@@ -1207,13 +1281,49 @@
         return false;
       }
       /**
-       * Returns today's date, moved within the selectable dates if needed
+       * Returns today's date (its month or year in a month or year picker), moved within the selectable dates if needed
        */
       defaultDate() {
         const date = today(), { min, max } = this.limits;
-        if (min && date < min) return min;
-        if (max && date > max) return max;
-        return date;
+        if (min && date < min) return this.normalize(min);
+        if (max && date > max) return this.normalize(max);
+        return this.normalize(date);
+      }
+      /**
+       * Returns the date a month or year picker stores for a date: the first of its month, or January 1 of its year
+       * @param date Date
+       */
+      normalize(date) {
+        switch (this.config.type) {
+          case "month":
+            return new Date(date.getFullYear(), date.getMonth(), 1);
+          case "year":
+            return new Date(date.getFullYear(), 0, 1);
+          default:
+            return date;
+        }
+      }
+      /** Returns the view the date picker opens on: the calendar, or the months or years view of a month or year picker */
+      baseView() {
+        switch (this.config.type) {
+          case "month":
+            return "months";
+          case "year":
+            return "years";
+          default:
+            return "calendar";
+        }
+      }
+      /** Returns the years added to the displayed year: 543 in the Buddhist Era */
+      yearOffset() {
+        return this.config.buddhistEra ? BUDDHIST_ERA_OFFSET : 0;
+      }
+      /**
+       * Returns a year as displayed
+       * @param year Gregorian year
+       */
+      displayYear(year) {
+        return year + this.yearOffset();
       }
       /**
        * Returns the date the calendar opens on and the header jumps to: the (first) selected date, or the default date
@@ -1244,13 +1354,31 @@
        * Shows the month of the selected date (header click)
        */
       goToSelection() {
-        const anchor = this.anchorDate();
-        this.focusDate = anchor;
-        if (this.viewMode === "calendar" && anchor.getFullYear() === this.viewYear && anchor.getMonth() === this.viewMonth) return;
-        this.viewYear = anchor.getFullYear();
-        this.viewMonth = anchor.getMonth();
-        this.renderCalendars();
-        this.switchView("calendar");
+        this.navigateTo(this.anchorDate());
+      }
+      /**
+       * Shows a date in the view the date picker opens on (calendar, months or years), without selecting it;
+       * the calendar slides to an adjacent month
+       * @param date Date to show
+       */
+      navigateTo(date) {
+        const base = this.baseView(), inView = this.viewMode === base;
+        this.focusDate = date;
+        if (base === "calendar") {
+          const monthDiff = (date.getFullYear() - this.viewYear) * 12 + date.getMonth() - this.viewMonth;
+          if (inView && monthDiff === 0) return this.refreshDates();
+          if (inView && Math.abs(monthDiff) === 1 && this.move(monthDiff > 0 ? "next" : "prev")) return;
+          this.viewYear = date.getFullYear();
+          this.viewMonth = date.getMonth();
+          this.renderCalendars();
+          if (!inView) this.switchView("calendar");
+          return;
+        }
+        this.viewYear = date.getFullYear();
+        this.viewMonth = date.getMonth();
+        if (!inView) return this.switchView(base);
+        this.renderView(base);
+        if (base === "years") this.scrollToYear();
       }
       /**
        * Moves the month in view within the selectable dates
@@ -1263,12 +1391,13 @@
         }
       }
       /**
-       * Renders the header, navigation and calendars
+       * Renders the header, navigation and calendars (the months or years view of a month or year picker)
        */
       render() {
         this.applyTexts();
         this.updateHeader();
-        this.renderCalendars();
+        if (this.config.type === "date") this.renderCalendars();
+        else this.renderView(this.baseView());
       }
       /**
        * Renders the calendars of the previous, current and next months
@@ -1325,7 +1454,7 @@
       refreshDates() {
         const config = this.config, now = today(), { rangeFrom: from, rangeTo: to } = this, band = config.range && !!from && !!to && !isSameDay(from, to), views = this.datepicker.calendarHolder.calendarViews;
         views.querySelectorAll("button.dudp__date").forEach((el) => {
-          const date = dateOf(el), disabled = this.isDisabled(date), selected = config.range ? false : config.multiple ? this.selectedDates.some((d) => isSameDay(d, date)) : isSameDay(this.selected, date), isFrom = config.range && isSameDay(from, date), isTo = config.range && isSameDay(to, date), isToday = isSameDay(now, date);
+          const date = dateOf(el), disabled = this.isUnavailable(date), selected = config.range ? false : config.multiple ? this.selectedDates.some((d) => isSameDay(d, date)) : isSameDay(this.selected, date), isFrom = config.range && isSameDay(from, date), isTo = config.range && isSameDay(to, date), isToday = isSameDay(now, date);
           toggleClass(el, "disabled", disabled);
           toggleClass(el, "current", isToday);
           toggleClass(el, "selected", selected);
@@ -1363,7 +1492,7 @@
        * Focuses the date that takes the keyboard focus
        */
       focusActiveDate() {
-        const el = this.viewMode === "calendar" ? this.activeDateButton() : null;
+        const { monthsView, yearsView } = this.datepicker.calendarHolder, el = this.viewMode === "calendar" ? this.activeDateButton() : this.viewFocusTarget(this.viewMode === "months" ? monthsView : yearsView);
         if (el) el.focus({ preventScroll: true });
         else this.datepicker.wrapper.focus({ preventScroll: true });
       }
@@ -1374,7 +1503,8 @@
         const config = this.config, el = this.datepicker.header.selectedDate, format = (date) => this.formatDate(date, config.selectedFormat);
         let text;
         if (config.range) {
-          text = `${this.rangeFrom ? format(this.rangeFrom) : this.dict.startDate} \u2013 ${this.rangeTo ? format(this.rangeTo) : this.dict.endDate}`;
+          const { rangeFrom: from, rangeTo: to } = this;
+          text = from && to && isSameDay(from, to) ? format(from) : `${from ? format(from) : this.dict.startDate} \u2013 ${to ? format(to) : this.dict.endDate}`;
         } else if (config.multiple) {
           const dates = sortDates(this.selectedDates);
           text = dates.length ? format(dates[0]) + (dates.length > 1 ? ` +${dates.length - 1}` : "") : format(this.defaultDate());
@@ -1385,35 +1515,47 @@
         toggleClass(el, "dcp_sel-date--range", config.range);
       }
       /**
-       * Updates the month and year in view, and disables the previous/next buttons at the date limits
+       * Updates the month and year in view (the years listed, in a year picker), and disables the previous/next buttons at the date limits.
+       * The buttons step through months in the calendar, and through years in the months view
        */
       updateNav() {
-        const { btnPrev, btnNext, viewLabel } = this.datepicker.calendarHolder, locale = this.config.i18n, label = (offset) => {
+        const { btnPrev, btnNext, viewLabel } = this.datepicker.calendarHolder, { i18n: locale, type } = this.config, monthLabel = (offset) => {
           const month = new Date(this.viewYear, this.viewMonth + offset, 1);
-          return `${locale.months[month.getMonth()]} ${month.getFullYear()}`;
-        };
-        viewLabel.textContent = label(0);
+          return `${locale.months[month.getMonth()]} ${this.displayYear(month.getFullYear())}`;
+        }, yearLabel = (offset) => String(this.displayYear(this.viewYear + offset)), stepLabel = this.viewMode === "calendar" ? monthLabel : yearLabel;
+        if (type === "year") {
+          const [start, end] = this.yearSpan();
+          viewLabel.textContent = `${this.displayYear(start)} \u2013 ${this.displayYear(end)}`;
+        } else {
+          viewLabel.textContent = this.viewMode === "months" || type === "month" ? yearLabel(0) : monthLabel(0);
+        }
         btnPrev.disabled = !this.canMove("prev");
         btnNext.disabled = !this.canMove("next");
-        btnPrev.setAttribute("aria-label", label(-1));
-        btnNext.setAttribute("aria-label", label(1));
+        btnPrev.setAttribute("aria-label", stepLabel(-1));
+        btnNext.setAttribute("aria-label", stepLabel(1));
       }
       /**
-       * `true` if the previous/next month has selectable dates
+       * `true` if the previous/next month (year, in the months view) has selectable dates
        * @param direction Direction
        */
       canMove(direction) {
-        const { min, max } = this.limits;
-        if (direction === "next") return !max || new Date(this.viewYear, this.viewMonth + 1, 1) <= max;
-        return !min || new Date(this.viewYear, this.viewMonth, 0) >= min;
+        const { min, max } = this.limits, byYear = this.viewMode === "months";
+        if (direction === "next") return !max || (byYear ? new Date(this.viewYear + 1, 0, 1) : new Date(this.viewYear, this.viewMonth + 1, 1)) <= max;
+        return !min || (byYear ? new Date(this.viewYear, 0, 0) : new Date(this.viewYear, this.viewMonth, 0)) >= min;
       }
       /**
-       * Slides the calendar to the previous or next month
+       * Slides the calendar to the previous or next month; in a month picker's months view, moves to the previous or next year
        * @param direction Direction
        * @param focus `true` to focus the active date once the calendar has moved
        * @returns `false` if the calendar can't move
        */
       move(direction, focus = false) {
+        if (this.viewMode === "months" && this.config.type === "month") {
+          if (!this.canMove(direction)) return false;
+          this.viewYear += direction === "next" ? 1 : -1;
+          this.renderView("months");
+          return true;
+        }
         if (this.animating || this.viewMode !== "calendar" || !this.canMove(direction)) return false;
         const isNext = direction === "next", views = this.datepicker.calendarHolder.calendarViews, animateClass = `dp__animate-${isNext ? "left" : "right"}`, target = new Date(this.viewYear, this.viewMonth + (isNext ? 1 : -1), 1), adjacent = new Date(target.getFullYear(), target.getMonth() + (isNext ? 1 : -1), 1), calendar = this.buildCalendar(adjacent.getFullYear(), adjacent.getMonth());
         this.viewYear = target.getFullYear();
@@ -1439,7 +1581,8 @@
        * @param animate `false` to switch without animation
        */
       switchView(view, animate = true) {
-        const holder = this.datepicker.calendarHolder, { calendarViews: calViews, monthsView, yearsView, btnPrev, btnNext, btnView, nav } = holder, oldView = this.viewMode, hc = "dp__hidden";
+        var _a;
+        const holder = this.datepicker.calendarHolder, { calendarViews: calViews, monthsView, yearsView, btnPrev, btnNext, btnView, nav } = holder, oldView = this.viewMode, base = this.baseView(), stepping = view === "calendar" || view === "months" && this.config.type === "month", hc = "dp__hidden";
         this.viewTimers.forEach((timer) => clearTimeout(timer));
         this.viewTimers.length = 0;
         const later = (fn, ms) => {
@@ -1447,10 +1590,10 @@
           else fn();
         };
         this.viewMode = view;
-        toggleClass(nav, "dudp__nav--expanded", view !== "calendar");
-        btnView.setAttribute("aria-expanded", String(view !== "calendar"));
-        toggleClass(btnPrev, hc, view !== "calendar");
-        toggleClass(btnNext, hc, view !== "calendar");
+        toggleClass(nav, "dudp__nav--expanded", view !== base);
+        btnView.setAttribute("aria-expanded", String(view !== base));
+        toggleClass(btnPrev, hc, !stepping);
+        toggleClass(btnNext, hc, !stepping);
         if (view === "calendar") {
           const current = calViews.children[1];
           this.updateNav();
@@ -1482,74 +1625,133 @@
             calViews.classList.add(hc);
             calViews.classList.remove("dp__animate-out");
           }, ANIM_DURATION);
-          if (animate) {
-            const focusTarget = shown.querySelector(".selected") || shown.querySelector("button:not([disabled])");
-            focusTarget == null ? void 0 : focusTarget.focus({ preventScroll: true });
-          }
+          if (animate) (_a = this.viewFocusTarget(shown)) == null ? void 0 : _a.focus({ preventScroll: true });
         }
+      }
+      /**
+       * Returns the button of the months or years view that takes the focus: the selected one, or the first enabled one
+       * @param view Months or years view
+       */
+      viewFocusTarget(view) {
+        return view.querySelector(".selected") || view.querySelector("button:not([disabled])");
       }
       /**
        * Renders the months or years view
        * @param view View name
        */
       renderView(view) {
-        const { monthsView, yearsView, viewLabel } = this.datepicker.calendarHolder, locale = this.config.i18n, now = today(), { min, max } = this.limits;
+        const { monthsView, yearsView } = this.datepicker.calendarHolder, locale = this.config.i18n, now = today(), { min, max } = this.limits;
         if (view === "months") {
           empty(monthsView);
           for (let month = 0; month < 12; month++) {
             const first = new Date(this.viewYear, month, 1), last = new Date(this.viewYear, month + 1, 0), el = createButton("dudp__month", locale.shortMonths[month]);
             el.dataset.month = String(month);
-            el.setAttribute("aria-label", `${locale.months[month]} ${this.viewYear}`);
+            el.setAttribute("aria-label", `${locale.months[month]} ${this.displayYear(this.viewYear)}`);
             el.disabled = min !== null && last < min || max !== null && first > max;
-            toggleClass(el, "selected", month === this.viewMonth);
             toggleClass(el, "current", month === now.getMonth() && this.viewYear === now.getFullYear());
-            el.setAttribute("aria-pressed", String(month === this.viewMonth));
             monthsView.appendChild(el);
           }
-          viewLabel.textContent = String(this.viewYear);
-          return;
+        } else {
+          const [start, end] = this.yearSpan();
+          empty(yearsView);
+          for (let year = start; year <= end; year++) {
+            const el = createButton("dudp__year", String(this.displayYear(year)));
+            el.dataset.year = String(year);
+            toggleClass(el, "current", year === now.getFullYear());
+            yearsView.appendChild(el);
+          }
         }
-        const config = this.config;
+        this.refreshViewSelection();
+        this.updateNav();
+      }
+      /**
+       * Marks the selected months and years: in a month or year picker the selection, otherwise the month and year in view
+       */
+      refreshViewSelection() {
+        const { monthsView, yearsView } = this.datepicker.calendarHolder, type = this.config.type, mark = (el, selected) => {
+          toggleClass(el, "selected", selected);
+          el.setAttribute("aria-pressed", String(selected));
+        };
+        monthsView.querySelectorAll("button.dudp__month").forEach((el) => {
+          const month = Number(el.dataset.month);
+          mark(el, type === "month" ? this.isSelected(new Date(this.viewYear, month, 1)) : month === this.viewMonth);
+        });
+        yearsView.querySelectorAll("button.dudp__year").forEach((el) => {
+          const year = Number(el.dataset.year);
+          mark(el, type === "year" ? this.isSelected(new Date(year, 0, 1)) : year === this.viewYear);
+        });
+      }
+      /**
+       * `true` if the date is selected in the UI (default and multiple modes)
+       * @param date Date
+       */
+      isSelected(date) {
+        return this.config.multiple ? this.selectedDates.some((d) => isSameDay(d, date)) : isSameDay(this.selected, date);
+      }
+      /**
+       * Returns the first and last years listed in the years view: `priorYears` before and `laterYears` after the year in view,
+       * within the date limits
+       */
+      yearSpan() {
+        const { min, max } = this.limits, config = this.config;
         let start = this.viewYear - config.priorYears, end = this.viewYear + config.laterYears;
         if (min) start = Math.max(start, min.getFullYear());
         if (max) end = Math.min(end, max.getFullYear());
-        empty(yearsView);
-        for (let year = start; year <= end; year++) {
-          const el = createButton("dudp__year", String(year));
-          el.dataset.year = String(year);
-          toggleClass(el, "selected", year === this.viewYear);
-          toggleClass(el, "current", year === now.getFullYear());
-          el.setAttribute("aria-pressed", String(year === this.viewYear));
-          yearsView.appendChild(el);
-        }
+        return [start, end];
       }
       /**
        * Scrolls the years view to the year in view
        */
       scrollToYear() {
-        const yearsView = this.datepicker.calendarHolder.yearsView, selected = yearsView.querySelector(".dudp__year.selected");
-        if (selected) yearsView.scrollTop = selected.offsetTop - (yearsView.clientHeight - selected.offsetHeight) / 2;
+        const yearsView = this.datepicker.calendarHolder.yearsView, year = yearsView.querySelector(`.dudp__year[data-year="${this.viewYear}"]`);
+        if (year) yearsView.scrollTop = year.offsetTop - (yearsView.clientHeight - year.offsetHeight) / 2;
       }
       /**
        * Handles a click on a date
        * @param el Date element
        */
       onDateClick(el) {
-        const date = dateOf(el), config = this.config;
+        const date = dateOf(el);
         this.focusDate = date;
-        if (this.isDisabled(date)) return;
+        this.select(date);
+      }
+      /**
+       * Selects a date (a month or year in a month or year picker) in the UI
+       * @param date Date
+       */
+      select(date) {
+        const config = this.config;
+        if (this.isUnavailable(date)) return;
         if (config.range) {
-          if (this.isRangeStart(date)) this.rangeFrom = date;
-          else this.rangeTo = date;
+          if (this.startsOver(date)) {
+            this.rangeFrom = date;
+            this.rangeTo = null;
+          } else if (this.isRangeStart(date)) {
+            this.rangeFrom = date;
+          } else {
+            this.rangeTo = date;
+          }
         } else if (config.multiple) {
-          const selected = this.selectedDates.some((d) => isSameDay(d, date));
-          this.selectedDates = selected ? this.selectedDates.filter((d) => !isSameDay(d, date)) : this.selectedDates.concat(date);
+          this.selectedDates = this.isSelected(date) ? this.selectedDates.filter((d) => !isSameDay(d, date)) : this.selectedDates.concat(date);
         } else {
           this.selected = date;
           if (config.auto) return this.commit();
         }
-        this.refreshDates();
+        if (config.type === "date") this.refreshDates();
+        else this.refreshViewSelection();
         this.updateHeader();
+      }
+      /**
+       * `true` if clicking the date starts a new range from it: the range is complete and `rangeReselect` is `'restart'`,
+       * or moving the nearest end there would make the range longer than `maxRange`
+       * @param date Date
+       */
+      startsOver(date) {
+        const { rangeFrom, rangeTo } = this;
+        if (!rangeFrom || !rangeTo) return false;
+        if (this.config.rangeReselect !== "nearest") return true;
+        const isStart = this.isRangeStart(date);
+        return this.exceedsMaxRange(isStart ? date : rangeFrom, isStart ? rangeTo : date);
       }
       /**
        * `true` if clicking the date sets the start of the range, `false` if it sets the end:
@@ -1569,7 +1771,7 @@
        * @param date Hovered date; `null` to clear the preview
        */
       previewRange(date) {
-        const views = this.datepicker.calendarHolder.calendarViews, show = date !== null && this.rangeFrom !== null && !this.isDisabled(date) && !isSameDay(date, this.rangeFrom) && !isSameDay(date, this.rangeTo), isFrom = show && this.isRangeStart(date), from = isFrom ? date : this.rangeFrom, to = isFrom ? this.rangeTo : date;
+        const views = this.datepicker.calendarHolder.calendarViews, show = date !== null && this.rangeFrom !== null && !this.isUnavailable(date) && !isSameDay(date, this.rangeFrom) && !isSameDay(date, this.rangeTo) && !this.startsOver(date), isFrom = show && this.isRangeStart(date), from = isFrom ? date : this.rangeFrom, to = isFrom ? this.rangeTo : date;
         views.querySelectorAll("button.dudp__date").forEach((el) => {
           const d = dateOf(el), hovered = show && isSameDay(d, date);
           toggleClass(el, "range-from-preview", hovered && isFrom);
@@ -1668,19 +1870,66 @@
         }
       }
       /**
-       * Slides the calendar with a horizontal swipe
+       * Moves to the previous or next month with a horizontal swipe (touch and pen): the calendar follows the finger,
+       * then slides on if the swipe went far or fast enough, or back if not. In a month picker's months view, a swipe changes the year
        */
       bindSwipe() {
-        const views = this.datepicker.calendarHolder.views;
-        let startX = 0, startY = 0;
-        views.addEventListener("touchstart", (e) => {
-          startX = e.touches[0].clientX;
-          startY = e.touches[0].clientY;
-        }, { passive: true });
-        views.addEventListener("touchend", (e) => {
-          const deltaX = startX - e.changedTouches[0].clientX, deltaY = startY - e.changedTouches[0].clientY;
-          if (Math.abs(deltaX) > 60 && Math.abs(deltaY) <= 50) this.move(deltaX > 0 ? "next" : "prev");
+        const { views, calendarViews } = this.datepicker.calendarHolder, calendars = () => Array.from(calendarViews.children), drag = (offset2) => calendars().forEach((el) => {
+          el.style.transform = offset2 === null ? "" : `translateX(calc(-100% + ${offset2}px))`;
         });
+        let start = null, offset = 0, dragging = false, suppressClick = false;
+        views.addEventListener("pointerdown", (e) => {
+          suppressClick = false;
+          if (e.pointerType === "mouse" || !e.isPrimary || this.animating) return;
+          start = { x: e.clientX, y: e.clientY, id: e.pointerId, time: e.timeStamp };
+          offset = 0;
+          dragging = false;
+        });
+        views.addEventListener("pointermove", (e) => {
+          if (!start || e.pointerId !== start.id) return;
+          const deltaX = e.clientX - start.x, deltaY = e.clientY - start.y;
+          if (!dragging) {
+            if (Math.abs(deltaX) < SWIPE_SLOP && Math.abs(deltaY) < SWIPE_SLOP) return;
+            if (Math.abs(deltaY) >= Math.abs(deltaX)) {
+              start = null;
+              return;
+            }
+            dragging = true;
+            if (views.setPointerCapture) views.setPointerCapture(e.pointerId);
+          }
+          if (this.viewMode === "calendar") {
+            offset = this.canMove(deltaX < 0 ? "next" : "prev") ? deltaX : deltaX / 4;
+            drag(offset);
+          } else {
+            offset = deltaX;
+          }
+        });
+        const end = (e) => {
+          if (!start || e.pointerId !== start.id) return;
+          const elapsed = Math.max(e.timeStamp - start.time, 1), wasDragging = dragging;
+          start = null;
+          dragging = false;
+          if (!wasDragging) return;
+          suppressClick = true;
+          const distance = Math.abs(offset), swiped = e.type === "pointerup" && (distance > views.clientWidth / 4 || distance > SWIPE_SLOP * 2 && distance / elapsed > SWIPE_VELOCITY), direction = offset < 0 ? "next" : "prev";
+          if (this.viewMode !== "calendar") {
+            if (swiped) this.move(direction);
+            return;
+          }
+          drag(null);
+          if (swiped && this.move(direction)) return;
+          const els = calendars();
+          els.forEach((el) => el.classList.add("dp__snap"));
+          this.viewTimers.push(setTimeout(() => els.forEach((el) => el.classList.remove("dp__snap")), ANIM_DURATION));
+        };
+        views.addEventListener("pointerup", end);
+        views.addEventListener("pointercancel", end);
+        views.addEventListener("click", (e) => {
+          if (!suppressClick) return;
+          suppressClick = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }, true);
       }
       /**
        * Returns the first day of the week (0 - 6; Sunday - Saturday)
@@ -1774,6 +2023,7 @@
       "setDarkMode",
       "setDisabled",
       "setDisabledDays",
+      "setMaxRange",
       "setI18n",
       "show",
       "hide",
@@ -1790,6 +2040,11 @@
       const _a = mergeOptions(DEFAULTS, globalOptions, options), { selectFormat, i18n: locale } = _a, merged = __objRest(_a, ["selectFormat", "i18n"]), config = __spreadProps(__spreadValues({}, merged), { i18n: resolveI18n(locale || DEFAULTS.i18n) });
       const hasSelectedFormat = options && options.selectedFormat !== void 0 || globalOptions.selectedFormat !== void 0;
       if (selectFormat && !hasSelectedFormat) config.selectedFormat = selectFormat;
+      if (config.type === "month" || config.type === "year") {
+        const formats = TYPE_FORMATS[config.type], given = (name) => options && options[name] !== void 0 || globalOptions[name] !== void 0;
+        if (!given("format")) config.format = formats.format;
+        if (!given("selectedFormat") && !given("selectFormat")) config.selectedFormat = formats.selectedFormat;
+      }
       config.disabledDates = (config.disabledDates || []).slice();
       config.disabledDays = (config.disabledDays || []).slice();
       return config;

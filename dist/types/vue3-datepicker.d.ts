@@ -44,6 +44,7 @@ export declare const DuDatepicker: import("vue").DefineComponent<import("vue").E
     setLaterYears(years: number): void;
     setDisabled(dates: DateInput[]): void;
     setDisabledDays(days: string[]): void;
+    setMaxRange(days: number | null): void;
     setI18n(i18n: string | LocaleData): void;
     set(setters: DatePickerSetters): void;
 }, import("vue").ComponentOptionsMixin, import("vue").ComponentOptionsMixin, "datechanged"[], "datechanged", import("vue").PublicProps, Readonly<import("vue").ExtractPropTypes<{

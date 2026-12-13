@@ -19,11 +19,13 @@ declare namespace duDatepicker {
     export type DatePickerSetter = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).DatePickerSetter
     export type DatePickerSetters = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).DatePickerSetters
     export type DatePickerTarget = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).DatePickerTarget
+    export type DatePickerType = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).DatePickerType
     export type DatePickerView = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).DatePickerView
     export type Dictionary = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).Dictionary
     export type LocaleData = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).LocaleData
     export type MultipleDateChangedData = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).MultipleDateChangedData
     export type RangeDateChangedData = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).RangeDateChangedData
+    export type RangeReselect = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).RangeReselect
     export type SingleDateChangedData = import('./types/duDatepicker.js', { with: { 'resolution-mode': 'import' } }).SingleDateChangedData
 }
 

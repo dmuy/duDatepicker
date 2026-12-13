@@ -180,9 +180,17 @@
 .dcalendarpicker .dudp__nav .dudp__btn-view svg {
   display: block;
 }
+.dcalendarpicker .dudp__nav .dudp__btn-view:disabled {
+  padding-right: 8px;
+}
+.dcalendarpicker .dudp__nav .dudp__btn-view:disabled::after,
+.dcalendarpicker .dudp__nav .dudp__btn-view:disabled .dudp__view-caret {
+  display: none;
+}
 .dcalendarpicker .dudp__nav.dudp__nav--expanded .dudp__view-caret {
   transform: rotate(180deg);
 }
+.dcalendarpicker .dudp__nav .dudp__btn-today,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-prev,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-next {
   display: inline-flex;
@@ -196,6 +204,7 @@
   opacity: 1;
   transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
+.dcalendarpicker .dudp__nav .dudp__btn-today::after,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-prev::after,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-next::after {
   content: "";
@@ -210,27 +219,34 @@
   pointer-events: none;
   transition: opacity 0.15s linear;
 }
+.dcalendarpicker .dudp__nav .dudp__btn-today:hover::after,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-prev:hover::after,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-next:hover::after {
   opacity: 0.08;
 }
-.dcalendarpicker .dudp__nav .dudp__btn-cal-prev:focus-visible::after, .dcalendarpicker .dudp__nav .dudp__btn-cal-prev:active::after,
+.dcalendarpicker .dudp__nav .dudp__btn-today:focus-visible::after, .dcalendarpicker .dudp__nav .dudp__btn-today:active::after,
+.dcalendarpicker .dudp__nav .dudp__btn-cal-prev:focus-visible::after,
+.dcalendarpicker .dudp__nav .dudp__btn-cal-prev:active::after,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-next:focus-visible::after,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-next:active::after {
   opacity: 0.12;
 }
+.dcalendarpicker .dudp__nav .dudp__btn-today svg,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-prev svg,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-next svg {
   display: block;
 }
+.dcalendarpicker .dudp__nav .dudp__btn-today:disabled,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-prev:disabled,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-next:disabled {
   opacity: 0.38;
 }
+.dcalendarpicker .dudp__nav .dudp__btn-today:disabled::after,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-prev:disabled::after,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-next:disabled::after {
   display: none;
 }
+.dcalendarpicker .dudp__nav .dudp__btn-today.dp__hidden,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-prev.dp__hidden,
 .dcalendarpicker .dudp__nav .dudp__btn-cal-next.dp__hidden {
   opacity: 0;
@@ -240,6 +256,10 @@
   position: relative;
   flex-shrink: 0;
   overflow: hidden;
+  touch-action: pan-y;
+}
+.dcalendarpicker .dudp__views.dudp__views--periods {
+  height: calc(var(--dudp-cell) * 7);
 }
 .dcalendarpicker .dudp__calendar-views {
   display: flex;
@@ -263,6 +283,9 @@
 }
 .dcalendarpicker .dudp__calendar.dp__zooming {
   transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1), opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+.dcalendarpicker .dudp__calendar.dp__snap {
+  transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .dcalendarpicker .dudp__calendar.dp__animate-zoom {
   opacity: 0;

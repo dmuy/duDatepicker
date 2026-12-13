@@ -5,7 +5,10 @@ export const DICT_DEFAULTS: Readonly<Dictionary> = Object.freeze({
     btnOk: 'OK',
     btnCancel: 'Cancel',
     btnClear: 'Clear',
+    btnToday: 'Today',
     headline: 'Select date',
+    headlineMonth: 'Select month',
+    headlineYear: 'Select year',
     startDate: 'Start date',
     endDate: 'End date'
 })

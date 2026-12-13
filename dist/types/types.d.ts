@@ -3,6 +3,13 @@ import type { DatePicker } from './picker.js';
 export type DateInput = string | Date;
 /** View of the date picker */
 export type DatePickerView = 'calendar' | 'months' | 'years';
+/**
+ * What a click does once a range is complete: `'restart'` starts a new range from the clicked date,
+ * `'nearest'` moves the nearest end of the range to it
+ */
+export type RangeReselect = 'restart' | 'nearest';
+/** What the date picker selects: dates, months (the first of the month) or years (January 1) */
+export type DatePickerType = 'date' | 'month' | 'year';
 /** Texts shown on the date picker */
 export interface Dictionary {
     /** OK button text */
@@ -11,8 +18,14 @@ export interface Dictionary {
     btnCancel: string;
     /** Clear button text */
     btnClear: string;
+    /** Today button label */
+    btnToday: string;
     /** Header headline */
     headline: string;
+    /** Header headline of the month picker (`type: 'month'`) */
+    headlineMonth: string;
+    /** Header headline of the year picker (`type: 'year'`) */
+    headlineYear: string;
     /** Placeholder for the start of an unfinished range (range mode header) */
     startDate: string;
     /** Placeholder for the end of an unfinished range (range mode header) */
@@ -86,6 +99,11 @@ export interface DatePickerConfig {
      * in range mode two dates joined with `rangeDelim` or a `[from, to]` pair; in multiple mode a comma-separated string or an array
      */
     value?: DateInput | DateInput[] | null;
+    /**
+     * What the date picker selects: `'date'`, `'month'` or `'year'`. Month and year pickers default `format`
+     * to `mmmm yyyy` and `yyyy`, and `selectedFormat` to `mmm yyyy` and `yyyy`
+     */
+    type: DatePickerType;
     /** Format of the input value */
     format: string;
     /** Format of the dates in `dateChanged` data and `data-range-*` attributes; defaults to `format` */
@@ -107,6 +125,13 @@ export interface DatePickerConfig {
     clearBtn: boolean;
     /** Shows the Cancel button */
     cancelBtn: boolean;
+    /** Shows a button that moves the view to today's date */
+    todayBtn: boolean;
+    /**
+     * Shows years in the Buddhist Era (Gregorian year + 543): in the input value, the header and the views.
+     * Date strings (values, `minDate`, `maxDate`, `disabledDates`) are read in it too; `Date` objects, `minYear` and `maxYear` stay Gregorian
+     */
+    buddhistEra: boolean;
     /** Closes the date picker when the overlay is clicked */
     overlayClose: boolean;
     /** Minimum selectable date (string in `format`, `Date` or `'today'`); the `data-mindate` attribute takes precedence */
@@ -129,6 +154,13 @@ export interface DatePickerConfig {
     range: boolean;
     /** Delimiter between the dates of a range value */
     rangeDelim: string;
+    /**
+     * What a click does once a range is complete: `'restart'` (default) starts a new range from the clicked date,
+     * `'nearest'` moves the nearest end of the range to it (the start if it is before the range, the end if after)
+     */
+    rangeReselect: RangeReselect;
+    /** Maximum number of days a range can span, both ends included (i.e. `7`); `null` for no limit */
+    maxRange?: number | null;
     /** Input that displays the start date (range mode); selector or element */
     fromTarget?: string | HTMLInputElement | null;
     /** Input that displays the end date (range mode); selector or element */
@@ -154,7 +186,7 @@ export type DatePickerOptions = Partial<Omit<DatePickerConfig, 'events' | 'i18n'
     selectFormat?: string;
 };
 /** Methods that can be invoked through `duDatepicker(target, method, ...args)` */
-export type DatePickerMethod = 'setValue' | 'setMinDate' | 'setMaxDate' | 'setMinYear' | 'setMaxYear' | 'setPriorYears' | 'setLaterYears' | 'setTheme' | 'setDarkMode' | 'setDisabled' | 'setDisabledDays' | 'setI18n' | 'show' | 'hide' | 'destroy';
+export type DatePickerMethod = 'setValue' | 'setMinDate' | 'setMaxDate' | 'setMinYear' | 'setMaxYear' | 'setPriorYears' | 'setLaterYears' | 'setTheme' | 'setDarkMode' | 'setDisabled' | 'setDisabledDays' | 'setMaxRange' | 'setI18n' | 'show' | 'hide' | 'destroy';
 /** Methods that take one argument and can be called at once through `duDatepicker(target, 'set', setters)` */
 export type DatePickerSetter = Exclude<DatePickerMethod, 'show' | 'hide' | 'destroy'>;
 /** Setter names mapped to their argument */

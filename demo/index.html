@@ -105,7 +105,7 @@
 
 		<h2>Date picker</h2>
 		<div class="field">
-			<label for="datepicker">Default, with Clear button</label>
+			<label for="datepicker">Default, with Clear and Today buttons (swipe to change the month on touch devices)</label>
 			<input type="text" id="datepicker" class="themed">
 		</div>
 		<div class="field">
@@ -129,6 +129,21 @@
 			<input type="text" id="datepicker-inline" class="themed">
 		</div>
 
+		<div class="field">
+			<label for="datepicker-be">Buddhist Era (<code>buddhistEra: true</code>)</label>
+			<input type="text" id="datepicker-be" class="themed">
+		</div>
+
+		<h3>Month and year pickers</h3>
+		<div class="field">
+			<label for="monthpicker">Month picker (<code>type: 'month'</code>)</label>
+			<input type="text" id="monthpicker" class="themed">
+		</div>
+		<div class="field">
+			<label for="yearpicker">Year picker (<code>type: 'year'</code>), auto-select</label>
+			<input type="text" id="yearpicker" class="themed">
+		</div>
+
 		<h3>Range</h3>
 		<div class="field">
 			<label for="daterange">Range with custom display format</label>
@@ -141,6 +156,16 @@
 				<input type="text" id="range-from" placeholder="From">
 				<input type="text" id="range-to" placeholder="To">
 			</div>
+		</div>
+
+		<div class="field">
+			<label for="daterange-limit">Range of at most 7 days (<code>maxRange: 7</code>)</label>
+			<input type="text" id="daterange-limit" class="themed">
+		</div>
+
+		<div class="field">
+			<label for="daterange-nearest">Clicks move the nearest end (<code>rangeReselect: 'nearest'</code>)</label>
+			<input type="text" id="daterange-nearest" class="themed">
 		</div>
 
 		<h3>Multiple dates</h3>
@@ -168,7 +193,13 @@
 		document.addEventListener('DOMContentLoaded', function () {
 			duDatepicker.defaults({ theme: 'purple', events: { dateChanged: onDateChanged } })
 
-			duDatepicker('#datepicker', { clearBtn: true, format: 'mmmm d, yyyy' })
+			duDatepicker('#datepicker', { clearBtn: true, todayBtn: true, format: 'mmmm d, yyyy' })
+
+			duDatepicker('#datepicker-be', { buddhistEra: true, format: 'd mmmm yyyy', todayBtn: true })
+
+			duDatepicker('#monthpicker', { type: 'month', todayBtn: true })
+
+			duDatepicker('#yearpicker', { type: 'year', auto: true, cancelBtn: false })
 
 			duDatepicker('#datepicker-auto', { auto: true, cancelBtn: false, disabledDays: ['Sat', 'Sun'] })
 
@@ -212,6 +243,10 @@
 			duDatepicker('#daterange2', {
 				range: true, outFormat: 'yyyy-mm-dd', fromTarget: '#range-from', toTarget: '#range-to', clearBtn: true
 			})
+
+			duDatepicker('#daterange-limit', { range: true, maxRange: 7, todayBtn: true })
+
+			duDatepicker('#daterange-nearest', { range: true, rangeReselect: 'nearest' })
 
 			duDatepicker('#multipicker', { multiple: true, format: 'mm/dd/yyyy' })
 

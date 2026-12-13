@@ -34,6 +34,7 @@ export const DuDatepicker = defineComponent({
         setLaterYears(years: number) { duDatepicker(this.$el as HTMLInputElement, 'setLaterYears', years) },
         setDisabled(dates: DateInput[]) { duDatepicker(this.$el as HTMLInputElement, 'setDisabled', dates) },
         setDisabledDays(days: string[]) { duDatepicker(this.$el as HTMLInputElement, 'setDisabledDays', days) },
+        setMaxRange(days: number | null) { duDatepicker(this.$el as HTMLInputElement, 'setMaxRange', days) },
         setI18n(i18n: string | LocaleData) { duDatepicker(this.$el as HTMLInputElement, 'setI18n', i18n) },
         set(setters: DatePickerSetters) { duDatepicker(this.$el as HTMLInputElement, 'set', setters) }
     },

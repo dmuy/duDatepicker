@@ -72,3 +72,23 @@ describe('addMonths', () => {
         expect(ymd(addMonths(new Date(2026, 0, 31), -12))).toEqual([2025, 1, 31])
     })
 })
+
+describe('year offset (Buddhist Era)', () => {
+    it('formats and parses years 543 years ahead', () => {
+        expect(formatDate(new Date(2026, 7, 17), 'dd/mm/yyyy', en, 543)).toBe('17/08/2569')
+        expect(formatDate(new Date(2026, 7, 17), 'yy', en, 543)).toBe('69')
+        expect(ymd(parseDate('17/08/2569', 'dd/mm/yyyy', en, 543))).toEqual([2026, 8, 17])
+        expect(ymd(parseDate('17/08/69', 'dd/mm/yy', en, 543))).toEqual([2026, 8, 17])
+        expect(ymd(parseDate('01/01/11', 'dd/mm/yy', en, 543))).toEqual([2068, 1, 1])
+        expect(ymd(parseDate('01/01/12', 'dd/mm/yy', en, 543))).toEqual([1969, 1, 1])
+    })
+})
+
+describe('formats without a day or month', () => {
+    it('gives the first of the month, and January', () => {
+        expect(ymd(parseDate('August 2026', 'mmmm yyyy', en))).toEqual([2026, 8, 1])
+        expect(ymd(parseDate('08/2026', 'mm/yyyy', en))).toEqual([2026, 8, 1])
+        expect(ymd(parseDate('2026', 'yyyy', en))).toEqual([2026, 1, 1])
+        expect(parseDate('13/2026', 'mm/yyyy', en)).toBeNull()
+    })
+})

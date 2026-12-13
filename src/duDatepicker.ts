@@ -1,4 +1,4 @@
-import { DATA_KEY, DEFAULT_CLASS, DEFAULTS } from './vars.js'
+import { DATA_KEY, DEFAULT_CLASS, DEFAULTS, TYPE_FORMATS } from './vars.js'
 import { mergeOptions, isElement } from './helpers.js'
 import { i18n, resolveI18n } from './i18n.js'
 import { DatePicker, type PickerHost } from './picker.js'
@@ -17,17 +17,19 @@ export type {
     DatePickerSetter,
     DatePickerSetters,
     DatePickerTarget,
+    DatePickerType,
     DatePickerView,
     Dictionary,
     LocaleData,
     MultipleDateChangedData,
     RangeDateChangedData,
+    RangeReselect,
     SingleDateChangedData
 } from './types.js'
 
 const METHODS: readonly DatePickerMethod[] = [
     'setValue', 'setMinDate', 'setMaxDate', 'setMinYear', 'setMaxYear', 'setPriorYears', 'setLaterYears',
-    'setTheme', 'setDarkMode', 'setDisabled', 'setDisabledDays', 'setI18n', 'show', 'hide', 'destroy'
+    'setTheme', 'setDarkMode', 'setDisabled', 'setDisabledDays', 'setMaxRange', 'setI18n', 'show', 'hide', 'destroy'
 ]
 
 /** Options set through `duDatepicker.defaults()` */
@@ -55,6 +57,16 @@ function resolveConfig(options: DatePickerOptions | undefined): DatePickerConfig
     const hasSelectedFormat = (options && options.selectedFormat !== undefined) || globalOptions.selectedFormat !== undefined
 
     if (selectFormat && !hasSelectedFormat) config.selectedFormat = selectFormat
+
+    // month and year pickers have formats of their own, unless one is given
+    if (config.type === 'month' || config.type === 'year') {
+        const formats = TYPE_FORMATS[config.type],
+            given = (name: 'format' | 'selectedFormat' | 'selectFormat') =>
+                (options && options[name] !== undefined) || globalOptions[name] !== undefined
+
+        if (!given('format')) config.format = formats.format
+        if (!given('selectedFormat') && !given('selectFormat')) config.selectedFormat = formats.selectedFormat
+    }
 
     // keep the defaults' arrays from being shared and mutated between date pickers
     config.disabledDates = (config.disabledDates || []).slice()

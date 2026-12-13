@@ -336,6 +336,86 @@ describe('range mode', () => {
         expect(el.value).toBe('3 to 3')
     })
 
+    it('shows a one-day range as a single date in the header', () => {
+        const el = input()
+
+        duDatepicker(el, { range: true })
+
+        const picker = pickerOf(el), header = picker.datepicker.header.selectedDate
+
+        picker.show()
+        expect(header.textContent).toBe('Start date – End date')
+
+        dateButton(el, 10).click()
+        expect(header.textContent).toBe('Mon, Aug 10 – End date')
+
+        dateButton(el, 10).click()
+        expect(header.textContent).toBe('Mon, Aug 10')
+
+        // the range is complete: the next click starts a new one
+        dateButton(el, 12).click()
+        expect(header.textContent).toBe('Wed, Aug 12 – End date')
+    })
+
+    it("rangeReselect 'restart' (default): a click on a complete range starts a new one", () => {
+        const el = input('08/10/2026-08/20/2026')
+
+        duDatepicker(el, { range: true })
+
+        const picker = pickerOf(el)
+
+        picker.show()
+        dateButton(el, 12).click()
+        expect([ymd(picker.rangeFrom), picker.rangeTo]).toEqual([[2026, 8, 12], null])
+
+        // the end is chosen as before: a date before the start moves the start
+        dateButton(el, 8).click()
+        expect([ymd(picker.rangeFrom), picker.rangeTo]).toEqual([[2026, 8, 8], null])
+
+        dateButton(el, 15).click()
+        expect([ymd(picker.rangeFrom), ymd(picker.rangeTo)]).toEqual([[2026, 8, 8], [2026, 8, 15]])
+
+        // no preview while a click would start over
+        dateButton(el, 20).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+        expect(dates(el).some(b => /preview/.test(b.className))).toBe(false)
+    })
+
+    it("rangeReselect 'nearest': a click moves the nearest end of the range", () => {
+        const el = input('08/10/2026-08/20/2026')
+
+        duDatepicker(el, { range: true, rangeReselect: 'nearest' })
+
+        const picker = pickerOf(el), range = () => [ymd(picker.rangeFrom), ymd(picker.rangeTo)]
+
+        picker.show()
+        dateButton(el, 12).click()
+        expect(range()).toEqual([[2026, 8, 12], [2026, 8, 20]])
+
+        dateButton(el, 18).click()
+        expect(range()).toEqual([[2026, 8, 12], [2026, 8, 18]])
+
+        dateButton(el, 25).click()
+        expect(range()).toEqual([[2026, 8, 12], [2026, 8, 25]])
+
+        dateButton(el, 22).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+        expect(dateButton(el, 22).classList.contains('range-to-preview')).toBe(true)
+    })
+
+    it("rangeReselect 'nearest' still starts over past maxRange", () => {
+        const el = input('08/10/2026-08/14/2026')
+
+        duDatepicker(el, { range: true, rangeReselect: 'nearest', maxRange: 7 })
+
+        const picker = pickerOf(el)
+
+        picker.show()
+        dateButton(el, 16).click()
+        expect(ymd(picker.rangeTo)).toEqual([2026, 8, 16])
+
+        dateButton(el, 17).click()
+        expect([ymd(picker.rangeFrom), picker.rangeTo]).toEqual([[2026, 8, 17], null])
+    })
+
     it('does not commit a range containing a disabled date', () => {
         const el = input()
 
@@ -647,5 +727,301 @@ describe('options', () => {
 
         expect(picker.datepicker.calendarHolder.buttons.btnOk.textContent).toBe('OK')
         expect(picker.datepicker.calendarHolder.calendarViews.children[1].querySelector('.dudp__weekdays span')?.textContent).toBe('Mo')
+    })
+})
+
+describe('today button', () => {
+    it('is hidden by default', () => {
+        const el = input()
+
+        duDatepicker(el)
+
+        expect(pickerOf(el).datepicker.calendarHolder.btnToday.isConnected).toBe(false)
+    })
+
+    it("moves the view to today's month without selecting it, from any view", () => {
+        const el = input('03/10/2025')
+
+        duDatepicker(el, { todayBtn: true })
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder
+
+        picker.show()
+        expect(holder.btnToday.getAttribute('aria-label')).toBe('Today')
+
+        holder.btnToday.click()
+        expect(holder.viewLabel.textContent).toBe('August 2026')
+        expect(dateButton(el, 17).tabIndex).toBe(0)
+        expect(ymd(picker.selected)).toEqual([2025, 3, 10])
+
+        holder.btnView.click()
+        expect(picker.viewMode).toBe('years')
+
+        holder.btnToday.click()
+        expect(picker.viewMode).toBe('calendar')
+        expect(holder.viewLabel.textContent).toBe('August 2026')
+    })
+
+    it('slides from an adjacent month', () => {
+        const el = input('07/10/2026')
+
+        duDatepicker(el, { todayBtn: true })
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder
+
+        picker.show()
+        holder.btnToday.click()
+        expect(picker.animating).toBe(true)
+        expect(holder.viewLabel.textContent).toBe('August 2026')
+
+        vi.advanceTimersByTime(250)
+        expect(dates(el)).toHaveLength(31)
+    })
+})
+
+describe('swipe', () => {
+    function pointer(target: Element, type: string, x: number, y = 100) {
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }))
+    }
+
+    function swipe(target: Element, dx: number, dy = 0) {
+        pointer(target, 'pointerdown', 200)
+        pointer(target, 'pointermove', 200 + dx / 2, 100 + dy / 2)
+        pointer(target, 'pointermove', 200 + dx, 100 + dy)
+        pointer(target, 'pointerup', 200 + dx, 100 + dy)
+    }
+
+    it('drags the calendar with the finger and moves the month', () => {
+        const el = input('08/05/2026')
+
+        duDatepicker(el)
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder
+
+        picker.show()
+
+        const target = dateButton(el, 12)
+
+        pointer(target, 'pointerdown', 200)
+        pointer(target, 'pointermove', 140)
+        expect((holder.calendarViews.children[1] as HTMLElement).style.transform).toBe('translateX(calc(-100% - 60px))')
+
+        pointer(target, 'pointerup', 80)
+        expect((holder.calendarViews.children[1] as HTMLElement).style.transform).toBe('')
+        expect(holder.viewLabel.textContent).toBe('September 2026')
+
+        // the click that follows the swipe does not select the date under the finger
+        target.click()
+        expect(ymd(picker.selected)).toEqual([2026, 8, 5])
+
+        vi.advanceTimersByTime(250)
+        swipe(dateButton(el, 12), 120)
+        expect(holder.viewLabel.textContent).toBe('August 2026')
+    })
+
+    it('ignores vertical gestures and mouse drags, and snaps back at the limits', () => {
+        const el = input('', { 'data-maxdate': 'today' })
+
+        duDatepicker(el)
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder
+
+        picker.show()
+        swipe(holder.calendarViews, -40, -120)
+        expect(holder.viewLabel.textContent).toBe('August 2026')
+
+        holder.calendarViews.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 2, pointerType: 'mouse', isPrimary: true, clientX: 200 }))
+        holder.calendarViews.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 2, pointerType: 'mouse', isPrimary: true, clientX: 50 }))
+        holder.calendarViews.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 2, pointerType: 'mouse', isPrimary: true, clientX: 50 }))
+        expect(holder.viewLabel.textContent).toBe('August 2026')
+
+        swipe(holder.calendarViews, -120)
+        expect(holder.viewLabel.textContent).toBe('August 2026')
+        expect(holder.calendarViews.children[1].classList.contains('dp__snap')).toBe(true)
+
+        vi.advanceTimersByTime(250)
+        expect(holder.calendarViews.children[1].classList.contains('dp__snap')).toBe(false)
+    })
+})
+
+describe('month picker', () => {
+    it('selects a month, steps through years and formats as mmmm yyyy', () => {
+        const el = input()
+
+        duDatepicker(el, { type: 'month' })
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder
+
+        picker.show()
+        expect(picker.viewMode).toBe('months')
+        expect(picker.datepicker.header.headline.textContent).toBe('Select month')
+        expect(picker.datepicker.header.selectedDate.textContent).toBe('Aug 2026')
+        expect(holder.viewLabel.textContent).toBe('2026')
+        expect(holder.btnNext.classList.contains('dp__hidden')).toBe(false)
+        expect(holder.monthsView.querySelector<HTMLElement>('.selected')?.dataset.month).toBe('7')
+
+        holder.btnNext.click()
+        expect(holder.viewLabel.textContent).toBe('2027')
+        expect(holder.monthsView.querySelector('.selected')).toBeNull()
+
+        holder.monthsView.querySelector<HTMLButtonElement>('[data-month="2"]')?.click()
+        expect(picker.datepicker.header.selectedDate.textContent).toBe('Mar 2027')
+
+        holder.buttons.btnOk.click()
+        expect(el.value).toBe('March 2027')
+        expect(ymd(picker.date)).toEqual([2027, 3, 1])
+    })
+
+    it('reads values, applies the limits to whole months and opens the years view', () => {
+        const el = input('September 2026')
+
+        duDatepicker(el, { type: 'month', minDate: '08/15/2026' })
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder
+
+        expect(ymd(picker.date)).toEqual([2026, 9, 1])
+
+        picker.show()
+        expect(holder.monthsView.querySelector<HTMLButtonElement>('[data-month="7"]')?.disabled).toBe(false)
+        expect(holder.monthsView.querySelector<HTMLButtonElement>('[data-month="6"]')?.disabled).toBe(true)
+        expect(holder.btnPrev.disabled).toBe(true)
+
+        holder.btnView.click()
+        expect(picker.viewMode).toBe('years')
+
+        holder.yearsView.querySelector<HTMLButtonElement>('[data-year="2028"]')?.click()
+        expect(picker.viewMode).toBe('months')
+        expect(holder.viewLabel.textContent).toBe('2028')
+
+        picker.setValue(new Date(2026, 9, 20))
+        expect(el.value).toBe('October 2026')
+        expect(ymd(picker.date)).toEqual([2026, 10, 1])
+    })
+
+    it('swipes through years', () => {
+        const el = input()
+
+        duDatepicker(el, { type: 'month' })
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder, views = holder.views
+        const pointer = (type: string, x: number) =>
+            views.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x, clientY: 0 }))
+
+        picker.show()
+        pointer('pointerdown', 200)
+        pointer('pointermove', 100)
+        pointer('pointerup', 100)
+        expect(holder.viewLabel.textContent).toBe('2027')
+    })
+
+    it('rejects range mode', () => {
+        expect(() => duDatepicker(input(), { type: 'month', range: true })).toThrow(/Range mode/)
+    })
+})
+
+describe('year picker', () => {
+    it('selects a year', () => {
+        const el = input()
+
+        duDatepicker(el, { type: 'year', minYear: 2020, auto: true })
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder
+
+        picker.show()
+        expect(picker.viewMode).toBe('years')
+        expect(holder.btnView.disabled).toBe(true)
+        expect(holder.viewLabel.textContent).toBe('2020 – 2051')
+        expect(holder.yearsView.querySelector('.selected')?.textContent).toBe('2026')
+
+        holder.yearsView.querySelector<HTMLButtonElement>('[data-year="2030"]')?.click()
+        expect(el.value).toBe('2030')
+        expect(ymd(picker.date)).toEqual([2030, 1, 1])
+    })
+
+    it('toggles years in multiple mode', () => {
+        const el = input('2024,2025')
+
+        duDatepicker(el, { type: 'year', multiple: true })
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder
+
+        picker.show()
+        holder.yearsView.querySelector<HTMLButtonElement>('[data-year="2024"]')?.click()
+        holder.yearsView.querySelector<HTMLButtonElement>('[data-year="2027"]')?.click()
+        expect(Array.from(holder.yearsView.querySelectorAll('.selected')).map(b => b.textContent)).toEqual(['2025', '2027'])
+
+        holder.buttons.btnOk.click()
+        expect(el.value).toBe('2025,2027')
+    })
+})
+
+describe('Buddhist Era', () => {
+    it('shows and reads years 543 years ahead', () => {
+        const el = input('17/08/2569'), changed = vi.fn()
+
+        duDatepicker(el, { buddhistEra: true, format: 'dd/mm/yyyy', events: { dateChanged: changed } })
+
+        const picker = pickerOf(el), holder = picker.datepicker.calendarHolder
+
+        expect(ymd(picker.date)).toEqual([2026, 8, 17])
+
+        picker.show()
+        expect(holder.viewLabel.textContent).toBe('August 2569')
+        expect(dateButton(el, 20).getAttribute('aria-label')).toBe('Thursday, August 20, 2569')
+
+        dateButton(el, 20).click()
+        holder.buttons.btnOk.click()
+        expect(el.value).toBe('20/08/2569')
+        expect((changed.mock.calls[0][0] as SingleDateChangedData).date).toBe('20/08/2569')
+
+        picker.show()
+        holder.btnView.click()
+
+        const year = holder.yearsView.querySelector<HTMLElement>('.selected')
+
+        expect(year?.textContent).toBe('2569')
+        expect(year?.dataset.year).toBe('2026')
+    })
+})
+
+describe('range limit', () => {
+    it('disables dates too far from the start, and starts over past the limit', () => {
+        const el = input()
+
+        duDatepicker(el, { range: true, maxRange: 7 })
+
+        const picker = pickerOf(el), disabled = (day: number) => dateButton(el, day).classList.contains('disabled')
+
+        picker.show()
+        dateButton(el, 10).click()
+        expect([disabled(3), disabled(4), disabled(16), disabled(17)]).toEqual([true, false, false, true])
+
+        dateButton(el, 17).click()
+        expect(picker.rangeTo).toBeNull()
+
+        dateButton(el, 16).click()
+        expect(ymd(picker.rangeTo)).toEqual([2026, 8, 16])
+        expect(disabled(17)).toBe(false)
+
+        // 10 - 20 is longer than 7 days: 20 starts a new range
+        dateButton(el, 20).click()
+        expect(ymd(picker.rangeFrom)).toEqual([2026, 8, 20])
+        expect(picker.rangeTo).toBeNull()
+
+        dateButton(el, 22).click()
+        picker.datepicker.calendarHolder.buttons.btnOk.click()
+        expect(el.value).toBe('08/20/2026-08/22/2026')
+    })
+
+    it('can be changed with setMaxRange', () => {
+        const el = input()
+
+        duDatepicker(el, { range: true })
+        duDatepicker(el, 'setMaxRange', 3)
+
+        pickerOf(el).show()
+        dateButton(el, 10).click()
+        expect(dateButton(el, 12).classList.contains('disabled')).toBe(false)
+        expect(dateButton(el, 13).classList.contains('disabled')).toBe(true)
     })
 })

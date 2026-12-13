@@ -4,7 +4,7 @@ import type { DatePickerMethod, DatePickerOptions, DatePickerSetters, DatePicker
 export { DatePicker } from './picker.js';
 export { Locale, type LocaleCode } from './i18n.js';
 export type { DateChangedEvent } from './helpers.js';
-export type { DateChangedData, DateInput, DatePickerConfig, DatePickerEvents, DatePickerMethod, DatePickerOptions, DatePickerSetter, DatePickerSetters, DatePickerTarget, DatePickerView, Dictionary, LocaleData, MultipleDateChangedData, RangeDateChangedData, SingleDateChangedData } from './types.js';
+export type { DateChangedData, DateInput, DatePickerConfig, DatePickerEvents, DatePickerMethod, DatePickerOptions, DatePickerSetter, DatePickerSetters, DatePickerTarget, DatePickerType, DatePickerView, Dictionary, LocaleData, MultipleDateChangedData, RangeDateChangedData, RangeReselect, SingleDateChangedData } from './types.js';
 /**
  * Initializes date pickers on the inputs matching `.duDatepicker-input`
  * @param options Date picker options

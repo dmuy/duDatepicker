@@ -58,6 +58,7 @@ const plugin = {
                 setLaterYears(this: ComponentInstance, years: number) { duDatepicker(this.$el, 'setLaterYears', years) },
                 setDisabled(this: ComponentInstance, dates: DateInput[]) { duDatepicker(this.$el, 'setDisabled', dates) },
                 setDisabledDays(this: ComponentInstance, days: string[]) { duDatepicker(this.$el, 'setDisabledDays', days) },
+                setMaxRange(this: ComponentInstance, days: number | null) { duDatepicker(this.$el, 'setMaxRange', days) },
                 setI18n(this: ComponentInstance, i18n: string | LocaleData) { duDatepicker(this.$el, 'setI18n', i18n) },
                 set(this: ComponentInstance, setters: DatePickerSetters) { duDatepicker(this.$el, 'set', setters) }
             },

@@ -197,10 +197,19 @@ $shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15);
             }
 
             svg { display: block; }
+
+            // a year picker has no other view to open
+            &:disabled {
+                padding-right: 8px;
+
+                &::after,
+                .dudp__view-caret { display: none; }
+            }
         }
 
         &.dudp__nav--expanded .dudp__view-caret { transform: rotate(180deg); }
 
+        .dudp__btn-today,
         .dudp__btn-cal-prev,
         .dudp__btn-cal-next {
             display: inline-flex;
@@ -234,6 +243,11 @@ $shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15);
         position: relative;
         flex-shrink: 0;
         overflow: hidden;
+        // horizontal swipes move the month; vertical ones still scroll
+        touch-action: pan-y;
+
+        // month and year pickers: as tall as the calendar (weekdays and 6 weeks)
+        &.dudp__views--periods { height: calc(var(--dudp-cell) * 7); }
     }
 
     // calendars of the previous, current and next months, side by side
@@ -259,6 +273,9 @@ $shadow: 0 1px 3px rgba(0,0,0,.3), 0 4px 8px 3px rgba(0,0,0,.15);
         will-change: transform;
 
         &.dp__zooming { transition: transform .25s $ease, opacity .25s $ease; }
+
+        // back into place after a swipe too short to move the month
+        &.dp__snap { transition: transform .25s $ease; }
 
         &.dp__animate-zoom {
             opacity: 0;

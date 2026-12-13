@@ -63,13 +63,24 @@ export function addMonths(date: Date, months: number): Date {
 }
 
 /**
+ * Returns the number of days from one date to another
+ * @param from Date
+ * @param to Date
+ */
+export function daysBetween(from: Date, to: Date): number {
+    // rounded, as a day across a daylight saving change is not 24 hours long
+    return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 864e5)
+}
+
+/**
  * Formats a date
  * @param date Date
  * @param format Date format (i.e. `mm/dd/yyyy`)
  * @param locale Locale of month and day names
+ * @param yearOffset Years added to the displayed year (i.e. `543` for the Buddhist Era)
  */
-export function formatDate(date: Date, format: string, locale: LocaleData): string {
-    const day = date.getDate(), month = date.getMonth(), year = date.getFullYear()
+export function formatDate(date: Date, format: string, locale: LocaleData, yearOffset = 0): string {
+    const day = date.getDate(), month = date.getMonth(), year = date.getFullYear() + yearOffset
 
     return format.replace(TOKENS, (token: string, literal?: string) => {
         if (literal !== undefined) return literal
@@ -90,13 +101,15 @@ export function formatDate(date: Date, format: string, locale: LocaleData): stri
 }
 
 /**
- * Parses a date string
+ * Parses a date string. A format without a day (i.e. `mmmm yyyy`) gives the first of the month,
+ * and one without a month (i.e. `yyyy`) January
  * @param value Date string
  * @param format Date format of the string
  * @param locale Locale of month and day names
+ * @param yearOffset Years added to the displayed year (i.e. `543` for the Buddhist Era), taken off the parsed year
  * @returns The date, or `null` if the string doesn't match the format or isn't a valid date
  */
-export function parseDate(value: string, format: string, locale: LocaleData): Date | null {
+export function parseDate(value: string, format: string, locale: LocaleData, yearOffset = 0): Date | null {
     const parts: string[] = []
     let pattern = '', last = 0
 
@@ -116,14 +129,15 @@ export function parseDate(value: string, format: string, locale: LocaleData): Da
 
     if (!match) return null
 
-    let year = NaN, month = NaN, day = NaN
+    const has = (...tokens: string[]) => parts.some(token => tokens.indexOf(token) >= 0)
+    let year = NaN, month = has('mmmm', 'mmm', 'mm', 'm') ? NaN : 1, day = has('dd', 'd') ? NaN : 1
 
     parts.forEach((token, i) => {
         const text = match[i + 1]
 
         switch (token) {
-            case 'yyyy': year = Number(text); break
-            case 'yy': year = expandYear(Number(text)); break
+            case 'yyyy': year = Number(text) - yearOffset; break
+            case 'yy': year = expandYear(Number(text), yearOffset) - yearOffset; break
             case 'mmmm': month = indexOfName(locale.months, text) + 1; break
             case 'mmm': month = indexOfName(locale.shortMonths, text) + 1; break
             case 'mm':
@@ -174,11 +188,15 @@ function pad(value: number): string {
 }
 
 /**
- * Expands a 2-digit year: 00 - 68 to 2000 - 2068 and 69 - 99 to 1969 - 1999
+ * Expands a 2-digit year to the year it ends in within 1969 - 2068 (00 - 68 to 2000 - 2068, 69 - 99 to 1969 - 1999),
+ * or within that span moved by the year offset (2512 - 2611 in the Buddhist Era)
  * @param year 2-digit year
+ * @param yearOffset Years added to the displayed year
  */
-function expandYear(year: number): number {
-    return year + (year > 68 ? 1900 : 2000)
+function expandYear(year: number, yearOffset: number): number {
+    const first = 1969 + yearOffset
+
+    return first + (year - (first % 100) + 100) % 100
 }
 
 /**

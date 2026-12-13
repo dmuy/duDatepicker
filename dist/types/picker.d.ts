@@ -62,6 +62,7 @@ export declare class DatePicker {
             nav: HTMLDivElement;
             btnView: HTMLButtonElement;
             viewLabel: HTMLSpanElement;
+            btnToday: HTMLButtonElement;
             btnPrev: HTMLButtonElement;
             btnNext: HTMLButtonElement;
             views: HTMLDivElement;
@@ -179,6 +180,11 @@ export declare class DatePicker {
      */
     setDisabledDays(days: string[]): void;
     /**
+     * Sets the maximum number of days a range can span (range mode)
+     * @param days Number of days, both ends included, or `null` for no limit
+     */
+    setMaxRange(days: number | null): void;
+    /**
      * Sets the locale; the input value is formatted again with it
      * @param i18n Preset name (i.e. `'ru'`) or locale data
      */
@@ -287,23 +293,54 @@ export declare class DatePicker {
      */
     private refresh;
     /**
-     * `true` if the date is outside the selectable dates (`minDate`, `maxDate`, `minYear`, `maxYear`)
+     * `true` if the date is outside the selectable dates (`minDate`, `maxDate`, `minYear`, `maxYear`).
+     * A month or year picker compares the whole month or year: it is beyond the limits only if none of its days is within them
      * @param date Date
      */
     private isBeyondLimits;
     /**
-     * `true` if the date can't be selected
+     * `true` if the date can't be selected. Disabled dates and days only apply to the date picker
      * @param date Date
      */
     private isDisabled;
+    /**
+     * `true` if the range spans more days than `maxRange`
+     * @param from Start date
+     * @param to End date
+     */
+    private exceedsMaxRange;
+    /**
+     * `true` if the date is too far from the start of the range to be its end (`maxRange`), while the end is being chosen
+     * @param date Date
+     */
+    private isOutOfRange;
+    /**
+     * `true` if the date can't be clicked: disabled, or too far from the start of the range
+     * @param date Date
+     */
+    private isUnavailable;
     /**
      * `true` if a date between the given dates (inclusive) is disabled
      */
     private rangeHasDisabled;
     /**
-     * Returns today's date, moved within the selectable dates if needed
+     * Returns today's date (its month or year in a month or year picker), moved within the selectable dates if needed
      */
     private defaultDate;
+    /**
+     * Returns the date a month or year picker stores for a date: the first of its month, or January 1 of its year
+     * @param date Date
+     */
+    private normalize;
+    /** Returns the view the date picker opens on: the calendar, or the months or years view of a month or year picker */
+    private baseView;
+    /** Returns the years added to the displayed year: 543 in the Buddhist Era */
+    private yearOffset;
+    /**
+     * Returns a year as displayed
+     * @param year Gregorian year
+     */
+    private displayYear;
     /**
      * Returns the date the calendar opens on and the header jumps to: the (first) selected date, or the default date
      */
@@ -317,11 +354,17 @@ export declare class DatePicker {
      */
     private goToSelection;
     /**
+     * Shows a date in the view the date picker opens on (calendar, months or years), without selecting it;
+     * the calendar slides to an adjacent month
+     * @param date Date to show
+     */
+    private navigateTo;
+    /**
      * Moves the month in view within the selectable dates
      */
     private clampView;
     /**
-     * Renders the header, navigation and calendars
+     * Renders the header, navigation and calendars (the months or years view of a month or year picker)
      */
     private render;
     /**
@@ -352,16 +395,17 @@ export declare class DatePicker {
      */
     private updateHeader;
     /**
-     * Updates the month and year in view, and disables the previous/next buttons at the date limits
+     * Updates the month and year in view (the years listed, in a year picker), and disables the previous/next buttons at the date limits.
+     * The buttons step through months in the calendar, and through years in the months view
      */
     private updateNav;
     /**
-     * `true` if the previous/next month has selectable dates
+     * `true` if the previous/next month (year, in the months view) has selectable dates
      * @param direction Direction
      */
     private canMove;
     /**
-     * Slides the calendar to the previous or next month
+     * Slides the calendar to the previous or next month; in a month picker's months view, moves to the previous or next year
      * @param direction Direction
      * @param focus `true` to focus the active date once the calendar has moved
      * @returns `false` if the calendar can't move
@@ -374,10 +418,29 @@ export declare class DatePicker {
      */
     private switchView;
     /**
+     * Returns the button of the months or years view that takes the focus: the selected one, or the first enabled one
+     * @param view Months or years view
+     */
+    private viewFocusTarget;
+    /**
      * Renders the months or years view
      * @param view View name
      */
     private renderView;
+    /**
+     * Marks the selected months and years: in a month or year picker the selection, otherwise the month and year in view
+     */
+    private refreshViewSelection;
+    /**
+     * `true` if the date is selected in the UI (default and multiple modes)
+     * @param date Date
+     */
+    private isSelected;
+    /**
+     * Returns the first and last years listed in the years view: `priorYears` before and `laterYears` after the year in view,
+     * within the date limits
+     */
+    private yearSpan;
     /**
      * Scrolls the years view to the year in view
      */
@@ -387,6 +450,17 @@ export declare class DatePicker {
      * @param el Date element
      */
     private onDateClick;
+    /**
+     * Selects a date (a month or year in a month or year picker) in the UI
+     * @param date Date
+     */
+    private select;
+    /**
+     * `true` if clicking the date starts a new range from it: the range is complete and `rangeReselect` is `'restart'`,
+     * or moving the nearest end there would make the range longer than `maxRange`
+     * @param date Date
+     */
+    private startsOver;
     /**
      * `true` if clicking the date sets the start of the range, `false` if it sets the end:
      * the start before the range, the end after it, and the nearer one within it
@@ -415,7 +489,8 @@ export declare class DatePicker {
      */
     private trapFocus;
     /**
-     * Slides the calendar with a horizontal swipe
+     * Moves to the previous or next month with a horizontal swipe (touch and pen): the calendar follows the finger,
+     * then slides on if the swipe went far or fast enough, or back if not. In a month picker's months view, a swipe changes the year
      */
     private bindSwipe;
     /**

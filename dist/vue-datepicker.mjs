@@ -89,6 +89,9 @@ const plugin = {
         setDisabledDays(days) {
           duDatepicker(this.$el, "setDisabledDays", days);
         },
+        setMaxRange(days) {
+          duDatepicker(this.$el, "setMaxRange", days);
+        },
         setI18n(i18n) {
           duDatepicker(this.$el, "setI18n", i18n);
         },

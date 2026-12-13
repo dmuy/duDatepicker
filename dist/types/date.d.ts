@@ -36,20 +36,29 @@ export declare function addDays(date: Date, days: number): Date;
  */
 export declare function addMonths(date: Date, months: number): Date;
 /**
+ * Returns the number of days from one date to another
+ * @param from Date
+ * @param to Date
+ */
+export declare function daysBetween(from: Date, to: Date): number;
+/**
  * Formats a date
  * @param date Date
  * @param format Date format (i.e. `mm/dd/yyyy`)
  * @param locale Locale of month and day names
+ * @param yearOffset Years added to the displayed year (i.e. `543` for the Buddhist Era)
  */
-export declare function formatDate(date: Date, format: string, locale: LocaleData): string;
+export declare function formatDate(date: Date, format: string, locale: LocaleData, yearOffset?: number): string;
 /**
- * Parses a date string
+ * Parses a date string. A format without a day (i.e. `mmmm yyyy`) gives the first of the month,
+ * and one without a month (i.e. `yyyy`) January
  * @param value Date string
  * @param format Date format of the string
  * @param locale Locale of month and day names
+ * @param yearOffset Years added to the displayed year (i.e. `543` for the Buddhist Era), taken off the parsed year
  * @returns The date, or `null` if the string doesn't match the format or isn't a valid date
  */
-export declare function parseDate(value: string, format: string, locale: LocaleData): Date | null;
+export declare function parseDate(value: string, format: string, locale: LocaleData, yearOffset?: number): Date | null;
 /**
  * Splits a date range string into its two dates. The delimiter may also appear in the dates
  * themselves (i.e. `yyyy-mm-dd` with `-`), so every occurrence is tried until both halves are valid dates
